@@ -69,6 +69,10 @@ skel_h = """// -*- C++ -*-
 #  include "[include_dir]/[basename]-cpp-skels.h"
 #elif defined ORB_IS_RTORB
 #  include "[include_dir][basename].h"
+#elif defined ORB_IS_RUSTORB
+[dependencies]
+#  include "[include_dir][basename]RC.h"
+[enable_copydatafunc]#  include "[include_dir][basename]Util.h"
 #elif defined ORB_IS_ORBEXPRESS
 #  include "[include_dir][basename].h"
 #else
@@ -116,6 +120,9 @@ skel_cpp = """// -*- C++ -*-
 #  include "[include_dir][basename]-common.c"
 #  include "[include_dir][basename]-skels.c"
 #  include "[include_dir][basename]-skelimpl.c"
+#elif defined ORB_IS_RUSTORB
+#  include "[include_dir][basename]RC.cc"
+[enable_copydatafunc]#  include "[include_dir][basename]Util.cpp"
 #elif defined ORB_IS_ORBEXPRESS
 #  include "[include_dir][basename].cc"
 #  include "[include_dir][basename]_c.cc"
@@ -169,6 +176,8 @@ stub_h = """// -*- C++ -*-
 #  include "[include_dir][basename]-cpp-stubs.h"
 #elif defined ORB_IS_RTORB
 #  include "[include_dir][basename].h"
+#elif defined ORB_IS_RUSTORB
+#  include "[include_dir][basename]RC.h"
 #elif defined ORB_IS_ORBEXPRESS
 #  include "[include_dir][basename]_c.h"
 #else
@@ -211,6 +220,8 @@ stub_cpp = """// -*- C++ -*-
 // [include_openrtm_idl_decls]
 #  include "[include_dir][basename]-common.c"
 #  include "[include_dir][basename]-stubs.c"
+#elif defined ORB_IS_RUSTORB
+#  include "[include_dir][basename]RC.cc"
 #elif defined ORB_IS_ORBEXPRESS
 #  include "[include_dir][basename]_c.cc"
 #else

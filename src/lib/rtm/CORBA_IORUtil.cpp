@@ -33,7 +33,7 @@ namespace CORBA_IORUtil
   using StringUSequence = _CORBA_Unbounded_Sequence_String;
 #endif
 
-#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO)
+#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RUSTORB)
   // prototype of static functions
   static void print_key(std::stringstream& sstr, OctetUSequence& key);
 
@@ -53,7 +53,7 @@ namespace CORBA_IORUtil
    * @brief Convert from IOR string to IOR structure
    * @endif
    */
-#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB)
+#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB) && !defined(ORB_IS_RUSTORB)
   bool toIOR(const char* iorstr, IOP::IOR& ior)
   {
 #ifndef ORB_IS_RTORB
@@ -152,7 +152,7 @@ namespace CORBA_IORUtil
    * @brief Convert from IOR structure to IOR string
    * @endif
    */
-#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB)
+#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB) && !defined(ORB_IS_RUSTORB)
   bool toString(IOP::IOR& ior, std::string& iorstr)
   {
 #ifndef ORB_IS_RTORB
@@ -216,7 +216,7 @@ namespace CORBA_IORUtil
    */
   bool replaceEndpoint(std::string& iorstr, const std::string& endpoint)
   {
-#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO)
+#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RUSTORB)
     try
       {
         IOP::IOR ior;
@@ -265,7 +265,7 @@ namespace CORBA_IORUtil
   std::string formatIORinfo(const char* iorstr)
   {
     std::stringstream retstr("");
-#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO)
+#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RUSTORB)
     IOP::IOR ior;
     toIOR(iorstr, ior);
 
@@ -325,7 +325,7 @@ namespace CORBA_IORUtil
     return retstr.str();
   }
 
-#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB)
+#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB) && !defined(ORB_IS_RUSTORB)
   std::vector<IIOP::Address> getEndpoints(IOP::IOR& ior)
   {
     std::vector<IIOP::Address> addr;
@@ -388,9 +388,24 @@ namespace CORBA_IORUtil
   }
 #endif // !ORB_IS_RTORB, !ORB_IS_ORBEXPRESS, !ORB_IS_TAO
 
+#ifdef ORB_IS_RUSTORB
+  std::vector<Address> getEndpoints(CORBA::ORB_ptr orb)
+  {
+    std::vector<Address> addrs;
+    if (CORBA::is_nil(orb)) { return addrs; }
+    rorb_orb_endpoints(orb->_rorb_orb(), &addrs,
+                       [](void* ctx, const char* host, size_t len, uint16_t port)
+                       {
+                         static_cast<std::vector<Address>*>(ctx)->push_back(
+                             Address{std::string(host, len), port});
+                       });
+    return addrs;
+  }
+#endif // ORB_IS_RUSTORB
+
   //------------------------------------------------------------
   // static functions
-#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO)
+#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RUSTORB)
   static void print_key(std::stringstream& sstr, OctetUSequence& key)
   {
     // Output key as text
@@ -509,7 +524,7 @@ namespace CORBA_IORUtil
   }
 #endif // !ORB_IS_RTORB, !ORB_IS_ORBEXPRESS, !ORB_IS_TAO
 
-#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO)
+#if !defined(ORB_IS_RTORB) && !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RUSTORB)
   static void print_tagged_components(std::stringstream& sstr,
                                       IOP::MultipleComponentProfile& components)
   {

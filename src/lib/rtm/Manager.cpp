@@ -1846,7 +1846,8 @@ namespace RTC
         endpoint += ":";
       }
 
-      if (corba == "omniORB")
+      // rustorb takes omniORB's -ORBendPoint option.
+      if (corba == "omniORB" || corba == "rustorb")
       {
         endpoint = coil::normalize(std::move(endpoint));
         if (endpoint == "all:")
@@ -2724,15 +2725,21 @@ namespace RTC
     endpointPropertySwitch("ipv4", ipv4, ipv4_list);
     endpointPropertySwitch("ipv6", ipv6, ipv6_list);
 
+#ifdef ORB_IS_RUSTORB
+    // objref is this process's own manager: its endpoints are the ORB's.
+    const auto endpoints = CORBA_IORUtil::getEndpoints(theORB());
+#else
     CORBA::String_var iorstr = theORB()->object_to_string(objref);
     IOP::IOR ior;
     CORBA_IORUtil::toIOR(iorstr, ior);
+    const auto endpoints = CORBA_IORUtil::getEndpoints(ior);
+#endif
 
     coil::vstring epstr, epstr_ipv4, epstr_ipv6;
     size_t ipv4_count(0), ipv6_count(0);
 
     coil::vstring addrs;
-    for (auto const &endpoint : CORBA_IORUtil::getEndpoints(ior))
+    for (auto const &endpoint : endpoints)
     {
       std::string addr(endpoint.host);
       if (ipv4 && coil::isIPv4(addr))

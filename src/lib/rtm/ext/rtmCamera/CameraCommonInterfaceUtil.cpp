@@ -42,8 +42,8 @@ namespace CORBA_Util
     data1.captured_time = data2.captured_time;
     copyData(data1.image, data2.image);
     data1.intrinsic = data2.intrinsic;
-    for (_CORBA_ULong i = 0; i < 4; i++) {
-        for (_CORBA_ULong j = 0; j < 4; j++) {
+    for (CORBA::ULong i = 0; i < 4; i++) {
+        for (CORBA::ULong j = 0; j < 4; j++) {
             data1.extrinsic[i][j] = data2.extrinsic[i][j];
         }
     }
