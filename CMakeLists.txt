@@ -233,7 +233,7 @@ elseif(CORBA STREQUAL "rustorb")
 	# CMake package come from ORB_ROOT (or CMAKE_PREFIX_PATH), the IDL
 	# compiler from "pip install rustorb-idl" (rustorb-idl on PATH, or set
 	# IDL_COMPILE_COMMAND).
-	find_package(rustorb 0.8 CONFIG REQUIRED HINTS ${ORB_ROOT})
+	find_package(rustorb 0.9 CONFIG REQUIRED HINTS ${ORB_ROOT})
 	if(NOT IDL_COMPILE_COMMAND)
 		if(NOT RUSTORB_IDL)
 			message(FATAL_ERROR "rustorb-idl not found: pip install rustorb-idl, or set IDL_COMPILE_COMMAND")

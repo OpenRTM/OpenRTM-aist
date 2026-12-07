@@ -74,7 +74,7 @@ set(OPENRTM_IDLC rustorb-idl)
 # rustorb CMake package OpenRTM-aist was built with.
 #
 include(CMakeFindDependencyMacro)
-find_dependency(rustorb 0.8 CONFIG HINTS "@rustorb_DIR@" "@ORB_ROOT@")
+find_dependency(rustorb 0.9 CONFIG HINTS "@rustorb_DIR@" "@ORB_ROOT@")
 get_target_property(RUSTORB_INCLUDE_DIRS rustorb::rustorb INTERFACE_INCLUDE_DIRECTORIES)
 
 set(OPENRTM_INCLUDE_DIRS ${OPENRTM_INCLUDE_DIRS} ${RUSTORB_INCLUDE_DIRS})
