@@ -233,7 +233,13 @@ elseif(CORBA STREQUAL "rustorb")
 	# CMake package come from ORB_ROOT (or CMAKE_PREFIX_PATH), the IDL
 	# compiler from "pip install rustorb-idl" (rustorb-idl on PATH, or set
 	# IDL_COMPILE_COMMAND).
-	find_package(rustorb 0.8 CONFIG REQUIRED HINTS ${ORB_ROOT})
+	# No version in find_package: rustorb's package accepts only its own
+	# minor version while it is 0.x. The classic C++ mapping is in 0.9.0;
+	# 0.9.1 builds without warnings in Release (-Werror).
+	find_package(rustorb CONFIG REQUIRED HINTS ${ORB_ROOT})
+	if(rustorb_VERSION VERSION_LESS 0.9.1)
+		message(FATAL_ERROR "rustorb ${rustorb_VERSION} found; OpenRTM-aist needs rustorb 0.9.1 or later")
+	endif()
 	if(NOT IDL_COMPILE_COMMAND)
 		if(NOT RUSTORB_IDL)
 			message(FATAL_ERROR "rustorb-idl not found: pip install rustorb-idl, or set IDL_COMPILE_COMMAND")

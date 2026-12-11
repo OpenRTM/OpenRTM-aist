@@ -15,6 +15,22 @@ INSTALL.jp  - インストール手順
 このプロジェクトは、[コントリビュータ行動規範](.github/CODE_OF_CONDUCT.md)を遵守します。  
 受け入れられない振る舞いがあれば n-ando@aist.go.jp まで報告してください。  
 
+# ORB の選択  
+OpenRTM-aist は既定で omniORB を使います。CMake のオプション `CORBA` で
+ほかの CORBA ORB を選べます：`omniORB`（既定）、`TAO`、`RtORB`、
+`ORBexpress`、`rustorb`。例えば [rustorb](https://rustorb.github.io/)
+0.9.1 以降では（C++ のパッケージ `rustorb-native-<版>-<プラットフォーム>`
+を [Releases](https://github.com/rustorb/rustorb/releases) から、IDL
+コンパイラを PyPI から入れて）:
+
+```sh
+pip install rustorb-idl
+cmake -DCORBA=rustorb -DORB_ROOT=<展開した rustorb-native のディレクトリ> ..
+cmake --build .
+```
+
+rustorb では C++17 が必要です。
+
 # ドキュメントとIssueトラック  
 - [Official Site](http://openrtm.org)
 - [Issue Tracking](https://github.com/OpenRTM/OpenRTM-aist/issues)
