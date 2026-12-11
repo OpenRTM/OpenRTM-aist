@@ -22,6 +22,9 @@
 /* ORB is RtORB */
 #cmakedefine ORB_IS_RTORB TRUE
 
+/* ORB is rustorb */
+#cmakedefine ORB_IS_RUSTORB TRUE
+
 /* ORB is TAO */
 #cmakedefine ORB_IS_TAO TRUE
 

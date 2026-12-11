@@ -32,6 +32,20 @@ configure_file(${PROJECT_SOURCE_DIR}/InterfaceDataTypesUtil.cpp ${PROJECT_BINARY
 # .idl -> .cpp
 openrtm_idl_compile_all(${PROJECT_NAME} "${${PROJECT_NAME}_IDLS}" "-I${PROJECT_SOURCE_DIR}" RTM_SKEL "")
 
+# rustorb has no built-in CosNaming stubs: generate them from the
+# CosNaming.idl that comes with rustorb-idl.
+if(CORBA STREQUAL "rustorb")
+	add_custom_command(
+		OUTPUT CosNamingRC.h CosNamingRC.cc
+		COMMAND ${IDL_COMPILE_COMMAND} -bcxx ${RUSTORB_IDL_DIR}/CosNaming.idl
+		DEPENDS ${RUSTORB_IDL_DIR}/CosNaming.idl
+		WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+	add_custom_target(${PROJECT_NAME}_CosNaming DEPENDS CosNamingRC.h CosNamingRC.cc)
+	add_dependencies(${PROJECT_NAME}_IDLTGT ${PROJECT_NAME}_CosNaming)
+	set(${PROJECT_NAME}_IDLSKEL ${${PROJECT_NAME}_IDLSKEL} ${CMAKE_CURRENT_BINARY_DIR}/CosNamingRC.cc)
+	set(${PROJECT_NAME}_IDLHDR ${${PROJECT_NAME}_IDLHDR} CosNamingRC.h)
+endif()
+
 # .cpp -> .o .so
 link_directories(${ORB_LINK_DIR})
 
