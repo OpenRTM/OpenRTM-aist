@@ -45,6 +45,11 @@
 
 #endif  // ORB_IS_OMNIORB
 
+#ifdef ORB_IS_RUSTORB
+#include <rustorb/classic/CORBA.h>
+#include <rtm/idl/CosNamingRC.h>
+#endif  // ORB_IS_RUSTORB
+
 #include <rtm/idl/OpenRTMSkel.h>
 
 #ifdef RTC_CORBA_CXXMAPPING11

@@ -81,6 +81,19 @@ namespace
     RTM::Manager_var m_target;
   };
 } // namespace
+#elif defined(ORB_IS_RUSTORB)
+namespace
+{
+  // The same as omniORB's ManagerForwarder above: rustorb has the servant
+  // that answers every request with LOCATION_FORWARD.
+  class ManagerForwarder
+    : public rustorb::classic::ForwardingServant
+  {
+  public:
+    explicit ManagerForwarder(RTM::Manager_ptr target)
+      : rustorb::classic::ForwardingServant(target, "IDL:RTM/Manager:1.0") {}
+  };
+} // namespace
 #endif
 
 namespace RTM

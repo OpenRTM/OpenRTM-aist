@@ -128,6 +128,17 @@ namespace RTC
             {
                 return false;
             }
+#elif defined(ORB_IS_RUSTORB)
+            try
+            {
+                m_cdr.little_endian(m_endian);
+                m_cdr.encode(data);
+                return true;
+            }
+            catch (...)
+            {
+                return false;
+            }
 #else
             try
             {
@@ -180,6 +191,16 @@ namespace RTC
             {
                 TAO_InputCDR tao_cdr = TAO_InputCDR(m_cdr);
                 tao_cdr >> data;
+                return true;
+            }
+            catch (...)
+            {
+                return false;
+            }
+#elif defined(ORB_IS_RUSTORB)
+            try
+            {
+                m_cdr.decode(data);
                 return true;
             }
             catch (...)
@@ -276,6 +297,8 @@ namespace RTC
         CORBA::Stream& getCdr();
 #elif defined(ORB_IS_TAO)
         TAO_OutputCDR& getCdr();
+#elif defined(ORB_IS_RUSTORB)
+        rustorb::classic::CdrMemoryStream& getCdr();
 #else
         cdrMemoryStream& getCdr();
 #endif
@@ -387,6 +410,8 @@ namespace RTC
         CORBA::Stream m_cdr;
 #elif defined(ORB_IS_TAO)
         TAO_OutputCDR m_cdr;
+#elif defined(ORB_IS_RUSTORB)
+        rustorb::classic::CdrMemoryStream m_cdr;
 #else
         cdrMemoryStream m_cdr;
 #endif

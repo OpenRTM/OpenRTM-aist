@@ -21,6 +21,10 @@
 
 #include <rtm/CORBA_CdrMemoryStream.h>
 
+#include <algorithm>
+#include <cstring>
+#include <vector>
+
 
 
  /*!
@@ -51,6 +55,9 @@ namespace RTC
         m_cdr.is_little_endian(little_endian);
 #elif defined(ORB_IS_TAO)
         m_cdr.reset();
+#elif defined(ORB_IS_RUSTORB)
+        m_cdr.clear();
+        m_cdr.little_endian(little_endian);
 #else
         m_cdr.rewindPtrs();
         m_cdr.setByteSwapFlag(little_endian);
@@ -63,6 +70,8 @@ namespace RTC
         return m_cdr.size_written();
 #elif defined(ORB_IS_TAO)
         return static_cast<unsigned long>(m_cdr.total_length());
+#elif defined(ORB_IS_RUSTORB)
+        return static_cast<unsigned long>(m_cdr.size());
 #else
         return m_cdr.bufSize();
 #endif
@@ -74,6 +83,8 @@ namespace RTC
         return (unsigned char*)m_cdr.get_buffer();
 #elif defined(ORB_IS_TAO)
         return (unsigned char*)m_cdr.begin();
+#elif defined(ORB_IS_RUSTORB)
+        return m_cdr.data();
 #else
         return static_cast<unsigned char*>(m_cdr.bufPtr());
 #endif
@@ -83,6 +94,8 @@ namespace RTC
     CORBA::Stream& CORBA_CdrMemoryStream::getCdr()
 #elif defined(ORB_IS_TAO)
     TAO_OutputCDR& CORBA_CdrMemoryStream::getCdr()
+#elif defined(ORB_IS_RUSTORB)
+    rustorb::classic::CdrMemoryStream& CORBA_CdrMemoryStream::getCdr()
 #else
     cdrMemoryStream& CORBA_CdrMemoryStream::getCdr()
 #endif
@@ -99,6 +112,11 @@ namespace RTC
         m_cdr.write_octet_array((const unsigned char*)buffer, length);
 #elif defined(ORB_IS_RTORB)
         m_cdr.put_octet_array(reinterpret_cast<char*>(const_cast<unsigned char*>(buffer)), length);
+#elif defined(ORB_IS_RUSTORB)
+        // Appends, like the other ORBs' streams after setEndian() rewound them.
+        std::vector<unsigned char> data(m_cdr.data(), m_cdr.data() + m_cdr.size());
+        data.insert(data.end(), buffer, buffer + length);
+        m_cdr.set(data.data(), data.size());
 #else
         m_cdr.put_octet_array(buffer, length);
 #endif
@@ -118,6 +136,8 @@ namespace RTC
             ACE_OS::memcpy(buf, i->rd_ptr(), len);
             buf += len;
         }
+#elif defined(ORB_IS_RUSTORB)
+        memcpy(buffer, m_cdr.data(), std::min<size_t>(length, m_cdr.size()));
 #else
         memcpy(buffer, m_cdr.bufPtr(), length);
 #endif

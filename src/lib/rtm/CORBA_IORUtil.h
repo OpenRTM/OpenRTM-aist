@@ -24,6 +24,7 @@
 #endif
 
 #include <string>
+#include <vector>
 
 /*!
  * @if jp
@@ -52,7 +53,7 @@ namespace CORBA_IORUtil
    *
    * @endif
    */
-#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB)
+#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB) && !defined(ORB_IS_RUSTORB)
   bool toIOR(const char* iorstr, IOP::IOR& ior);
 #endif
 
@@ -65,7 +66,7 @@ namespace CORBA_IORUtil
    *
    * @endif
    */
-#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB)
+#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB) && !defined(ORB_IS_RUSTORB)
   bool toString(IOP::IOR& ior, std::string& iorstr);
 #endif
   
@@ -86,12 +87,27 @@ namespace CORBA_IORUtil
    * @endif
    */
   std::string formatIORinfo(const char* iorstr);
-#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB)
+#if !defined(ORB_IS_ORBEXPRESS) && !defined(ORB_IS_TAO) && !defined(ORB_IS_RTORB) && !defined(ORB_IS_RUSTORB)
   std::vector<IIOP::Address> getEndpoints(IOP::IOR& ior);
 
 
   void extractAddrs(IOP::MultipleComponentProfile& comp,
                     std::vector<IIOP::Address>& addr);
+#endif
+#ifdef ORB_IS_RUSTORB
+  struct Address
+  {
+    std::string host;
+    CORBA::UShort port;
+  };
+  /*!
+   * @if jp
+   * @brief ORB がIORに載せるTCPエンドポイント
+   * @else
+   * @brief The TCP endpoints the ORB publishes in its IORs
+   * @endif
+   */
+  std::vector<Address> getEndpoints(CORBA::ORB_ptr orb);
 #endif
 
 } // namespace CORBA_IORUtil

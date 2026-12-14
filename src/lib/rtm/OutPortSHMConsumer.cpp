@@ -210,7 +210,7 @@ namespace RTC
                          "dataport.shared_memory.outport_ior"))
     {
       RTC_DEBUG(("dataport.shared_memory.outport_ior found."));
-      const char *ior;
+      const char *ior = nullptr;
       properties[index].value >>= ior;
 
       CORBA::ORB_var orb = ::RTC::Manager::instance().getORB();

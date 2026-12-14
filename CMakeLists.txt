@@ -55,6 +55,7 @@ if(NOT ORB_ROOT)
 			message(FATAL_ERROR "Please set ORB_ROOT.")
 		endif(UNIX)		
 	elseif(CORBA STREQUAL "RtORB")
+	elseif(CORBA STREQUAL "rustorb")
 	else()
 		message(FATAL_ERROR "Please set ORB_ROOT.")
 	endif()
@@ -226,6 +227,28 @@ elseif(CORBA STREQUAL "TAO")
 				set(IDL_COMPILE_COMMAND ${ORB_ROOT}/bin/tao_idl)
 			endif()
 		endif()
+	endif()
+elseif(CORBA STREQUAL "rustorb")
+	# rustorb (https://github.com/rustorb/rustorb): the C++ library and its
+	# CMake package come from ORB_ROOT (or CMAKE_PREFIX_PATH), the IDL
+	# compiler from "pip install rustorb-idl" (rustorb-idl on PATH, or set
+	# IDL_COMPILE_COMMAND).
+	# No version in find_package: rustorb's package accepts only its own
+	# minor version while it is 0.x. The classic C++ mapping is in 0.9.0;
+	# 0.9.1 builds without warnings in Release (-Werror).
+	find_package(rustorb CONFIG REQUIRED HINTS ${ORB_ROOT})
+	if(rustorb_VERSION VERSION_LESS 0.9.1)
+		message(FATAL_ERROR "rustorb ${rustorb_VERSION} found; OpenRTM-aist needs rustorb 0.9.1 or later")
+	endif()
+	if(NOT IDL_COMPILE_COMMAND)
+		if(NOT RUSTORB_IDL)
+			message(FATAL_ERROR "rustorb-idl not found: pip install rustorb-idl, or set IDL_COMPILE_COMMAND")
+		endif()
+		set(IDL_COMPILE_COMMAND ${RUSTORB_IDL})
+	endif()
+	if(NOT RUSTORB_IDL_DIR)
+		execute_process(COMMAND ${IDL_COMPILE_COMMAND} --idl-dir
+			OUTPUT_VARIABLE RUSTORB_IDL_DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
 	endif()
 elseif(CORBA STREQUAL "RtORB")
 	if(NOT IDL_COMPILE_COMMAND)
@@ -584,6 +607,10 @@ elseif(CORBA STREQUAL "RtORB")
 		endif(ORB_ROOT)
 	elseif(MSVC)
 	endif()
+elseif(CORBA STREQUAL "rustorb")
+	set(CORBA_NAME "rustorb" CACHE STRING "CORBA name.")
+	get_target_property(ORB_INCLUDE_DIR rustorb::rustorb INTERFACE_INCLUDE_DIRECTORIES)
+	set(ORB_LIBRARIES rustorb::rustorb)
 endif()
 
 
@@ -848,7 +875,7 @@ function(openrtm_common_set_compile_options target)
 	)
 endfunction()
 
-if(CORBA STREQUAL "TAO")
+if(CORBA STREQUAL "TAO" OR CORBA STREQUAL "rustorb")
 	set(CXX_STANDARD 17)
 else()
 	set(CXX_STANDARD 11)
@@ -909,6 +936,8 @@ function(openrtm_idl_compile idl_name inc_path output category dependencies)
 		endif()
 	elseif(CORBA STREQUAL "RtORB")
 		set(idl_flags --skeleton-impl)
+	elseif(CORBA STREQUAL "rustorb")
+		set(idl_flags -bcxx -I${RUSTORB_IDL_DIR})
 	endif()
 
 	add_custom_command(
@@ -957,6 +986,9 @@ function(openrtm_idl_compile_all name idls inc_path categoty dependencies)
 			set(s2 ${base}-common.c)
 			set(s3 ${base}-stubs.c)
 			set(s3 ${base}-skelimpl.c)
+		elseif(CORBA STREQUAL "rustorb")
+			set(h1 ${base}RC.h)
+			set(s1 ${base}RC.cc)
 		endif()
 		set(output
 			${stub} ${skel} ${s1} ${s2}
