@@ -20,7 +20,7 @@ endif()
 
 set(target FastDDSTransport)
 
-set(srcs FastDDSTransport.cpp FastDDSTransport.h FastDDSInPort.cpp FastDDSInPort.h FastDDSOutPort.cpp FastDDSOutPort.h FastDDSManager.cpp FastDDSManager.h FastDDSMessageInfo.cpp FastDDSMessageInfo.h CORBACdrData.cpp CORBACdrData.h CORBACdrDataPubSubTypes.cpp CORBACdrDataPubSubTypes.h DDSEndpoints.cpp DDSEndpoints.h)
+set(srcs ../DDSServiceEndpoint.cpp ../DDSServiceEndpoint.h FastDDSTransport.cpp FastDDSTransport.h FastDDSInPort.cpp FastDDSInPort.h FastDDSOutPort.cpp FastDDSOutPort.h FastDDSManager.cpp FastDDSManager.h FastDDSMessageInfo.cpp FastDDSMessageInfo.h CORBACdrData.cpp CORBACdrData.h CORBACdrDataPubSubTypes.cpp CORBACdrDataPubSubTypes.h DDSEndpoints.cpp DDSEndpoints.h)
 
 
 if(VXWORKS AND NOT RTP)
@@ -59,6 +59,10 @@ else()
 				COMPONENT ext)
 endif()
 
+
+target_include_directories(FastDDSTransport PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(FastDDSTransport PRIVATE DDS_SERVICE_BUILD OPENRTM_DDS_SERVICE_FASTDDS3)
+install(FILES ../DDSServiceEndpoint.h DESTINATION ${INSTALL_RTM_INCLUDE_DIR}/rtm/ext/FastDDS COMPONENT ext)
 
 install(FILES FastDDSMessageInfo.h DESTINATION ${INSTALL_RTM_INCLUDE_DIR}/rtm/ext/FastDDS COMPONENT ext)
 

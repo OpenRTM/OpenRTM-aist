@@ -160,6 +160,8 @@ set(rtm_headers
 	PublisherFlush.h
 	OutPortPushConnector.h
 	CorbaPort.h
+	ServiceTransport.h
+	ServiceTransportSupport.h
 	SdoConfiguration.h
 	RTObject.h
 	DataFlowComponentBase.h
@@ -281,6 +283,7 @@ set(rtm_srcs
 	PublisherFlush.cpp
 	OutPortPushConnector.cpp
 	CorbaPort.cpp
+	ServiceTransport.cpp
 	SdoConfiguration.cpp
 	RTObject.cpp
 	DataFlowComponentBase.cpp

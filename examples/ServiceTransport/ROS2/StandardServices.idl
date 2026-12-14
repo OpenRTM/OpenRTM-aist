@@ -1,0 +1,6 @@
+module ROS2Interop
+{
+  struct StatusResponse { boolean success; string message; };
+  interface SetBoolService { StatusResponse set(in boolean data); };
+  interface TriggerService { StatusResponse trigger(); };
+};

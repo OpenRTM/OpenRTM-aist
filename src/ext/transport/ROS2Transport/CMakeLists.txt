@@ -11,7 +11,9 @@ endif()
 
 
 
-find_package(rclcpp REQUIRED)
+if(NOT FASTDDS_ENABLE)
+  find_package(rclcpp REQUIRED)
+endif()
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
@@ -60,7 +62,7 @@ if(VXWORKS AND NOT RTP)
 		if(FASTDDS_ENABLE)
 			target_include_directories(${target} SYSTEM
 				PUBLIC ${rclcpp_INCLUDE_DIRS}
-				PUBLIC ${rmw_fastdds_cpp_INCLUDE_DIRS}
+				PUBLIC ${rmw_fastrtps_cpp_INCLUDE_DIRS}
 				PUBLIC ${std_msgs_INCLUDE_DIRS}
 				PUBLIC ${geometry_msgs_INCLUDE_DIRS}
 				PUBLIC ${sensor_msgs_INCLUDE_DIRS})
@@ -81,7 +83,7 @@ if(VXWORKS AND NOT RTP)
 								STD_MSGS_VERSION_MINOR=${std_msgs_VERSION_MINOR} 
 								GEOMETORY_MSGS_VERSION_MINOR=${geometry_msgs_VERSION_MINOR} 
 								SENSOR_MSGS_VERSION_MINOR==${sensor_msgs_VERSION_MINOR})
-	if(${rclcpp_VERSION_MAJOR} GREATER 1)
+	if(FASTDDS_ENABLE OR rclcpp_VERSION_MAJOR GREATER 1)
 		set_target_properties(${target} PROPERTIES
 			POSITION_INDEPENDENT_CODE ON
 			CXX_STANDARD 14
@@ -98,9 +100,9 @@ else()
 	if(FASTDDS_ENABLE)
 		set(libs ${RTM_PROJECT_NAME} ${ORB_LIBRARIES} ${DATATYPE_FACTORIES} FastDDSTransport
 			${rclcpp_LIBRARIES}
-			${std_msgs_LIBRARIES__rosidl_typesupport_fastdds_cpp}
-			${geometry_msgs_LIBRARIES__rosidl_typesupport_fastdds_cpp}
-			${sensor_msgs_LIBRARIES__rosidl_typesupport_fastdds_cpp}
+			${std_msgs_LIBRARIES__rosidl_typesupport_fastrtps_cpp}
+			${geometry_msgs_LIBRARIES__rosidl_typesupport_fastrtps_cpp}
+			${sensor_msgs_LIBRARIES__rosidl_typesupport_fastrtps_cpp}
 			fastcdr fastdds)
 	else()
 		set(libs ${RTM_PROJECT_NAME} ${ORB_LIBRARIES} ${DATATYPE_FACTORIES} FastRTPSTransport
@@ -119,7 +121,7 @@ else()
 	if(FASTDDS_ENABLE)
 		target_include_directories(${target} SYSTEM
 					PUBLIC ${rclcpp_INCLUDE_DIRS}
-					PUBLIC ${rmw_fastdds_cpp_INCLUDE_DIRS}
+					PUBLIC ${rmw_fastrtps_cpp_INCLUDE_DIRS}
 					PUBLIC ${std_msgs_INCLUDE_DIRS}
 					PUBLIC ${geometry_msgs_INCLUDE_DIRS}
 					PUBLIC ${sensor_msgs_INCLUDE_DIRS})
@@ -138,7 +140,7 @@ else()
 								STD_MSGS_VERSION_MINOR=${std_msgs_VERSION_MINOR} 
 								GEOMETORY_MSGS_VERSION_MINOR=${geometry_msgs_VERSION_MINOR} 
 								SENSOR_MSGS_VERSION_MINOR==${sensor_msgs_VERSION_MINOR})
-	if(${rclcpp_VERSION_MAJOR} GREATER 1)
+	if(FASTDDS_ENABLE OR rclcpp_VERSION_MAJOR GREATER 1)
 		set_target_properties(${target} PROPERTIES
 			POSITION_INDEPENDENT_CODE ON
 			CXX_STANDARD 14
@@ -210,3 +212,7 @@ install(
 	${CMAKE_CURRENT_SOURCE_DIR}/appexamplecert.pem
 	DESTINATION ${INSTALL_SAMPLEQOSPROFILE_DIR}
 	COMPONENT ext)
+
+if(FASTDDS_ENABLE)
+  target_compile_definitions(ROS2Transport PRIVATE OPENRTM_ROS2_FASTDDS)
+endif()

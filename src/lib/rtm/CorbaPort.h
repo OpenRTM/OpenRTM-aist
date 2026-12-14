@@ -27,6 +27,7 @@
 #include <list>
 #include <string>
 #include <vector>
+#include <memory>
 
 /*!
  * @if jp
@@ -626,6 +627,62 @@ namespace RTC
   public:
     /*!
      * @if jp
+     * @brief 接続先ポートなしのコネクタを自ポートへ接続する
+     * @else
+     * @brief Connect a local-only connector through its owning port.
+     * @endif
+     */
+    ReturnCode_t connect(ConnectorProfile& profile) override;
+    /*!
+     * @if jp
+     * @brief Consumerの接続時に生成するProviderの条件を保存する
+     * 接続を解除してから指定する。生成・初期化はconnect時に行う。
+     * 型別ファクトリ「interface_type:type_name」、汎用ファクトリ
+     * 「interface_type」の順に接続時に検索する。
+     * corbaと空のservice.endpointを指定すると従来の接続方式を選択する。
+     * @else
+     * @brief Store provider creation settings for the RTC consumer.
+     * Disconnect and quiesce RTC calls before switching. A typed factory
+     * (interface_type:type_name) takes precedence over a generic factory.
+     * Creation and initialization are deferred until connect. corba with no
+     * service.endpoint selects the original connection mechanism.
+     * @endif
+     */
+    bool setConsumerInterface(const std::string& instance_name,
+                              const std::string& type_name,
+                              const std::string& interface_type,
+                              const coil::Properties& properties = coil::Properties());
+    /*!
+     * @if jp
+     * @brief Providerの接続時に生成するConsumerの条件を保存する
+     * @else
+     * @brief Store consumer creation settings for the RTC provider.
+     * @endif
+     */
+    bool setProviderInterface(const std::string& instance_name,
+                              const std::string& type_name,
+                              const std::string& interface_type,
+                              const coil::Properties& properties = coil::Properties());
+    /*!
+     * @if jp
+     * @brief コンシューマーの通信方式を返す（未登録は空文字）
+     * @else
+     * @brief Return the consumer transport, or empty for an unknown endpoint.
+     * @endif
+     */
+    std::string getConsumerInterface(const std::string& instance_name,
+                                     const std::string& type_name) const;
+    /*!
+     * @if jp
+     * @brief プロバイダーの通信方式を返す（未登録は空文字）
+     * @else
+     * @brief Return the provider transport, or empty for an unknown endpoint.
+     * @endif
+     */
+    std::string getProviderInterface(const std::string& instance_name,
+                                     const std::string& type_name) const;
+    /*!
+     * @if jp
      * @brief コンストラクタ
      *
      * コンストラクタでは、引数に与えられた名前を PortBase に対してセッ
@@ -1023,6 +1080,7 @@ namespace RTC
     void
     unsubscribeInterfaces(const ConnectorProfile& connector_profile) override;
 
+  public:
     //============================================================
     // Local operations
     //============================================================
@@ -1219,6 +1277,7 @@ namespace RTC
      */
     class CorbaProviderHolder
     {
+      friend class CorbaPort;
     public:
       CorbaProviderHolder(const char* type_name,
                           const char* instance_name,
@@ -1321,6 +1380,7 @@ namespace RTC
      */
     class CorbaConsumerHolder
     {
+      friend class CorbaPort;
     public:
       CorbaConsumerHolder(const char* type_name,
                           const char* instance_name,
@@ -1364,6 +1424,44 @@ namespace RTC
     };
     using CorbaConsumerList = std::vector<CorbaConsumerHolder>;
     CorbaConsumerList m_consumers;
+
+    /*!
+     * @if jp
+     * @brief ポート設定とコネクタ設定から生成条件を取得する（状態ロックは呼び出し側で管理する）
+     * @else
+     * @brief Resolve adapter settings; the caller serializes state access.
+     * @endif
+     */
+    coil::Properties serviceConnectionOptions(const ConnectorProfile& profile,
+                                               const std::string& role,
+                                               const std::string& instance,
+                                               const std::string& type) const;
+    /*!
+     * @if jp
+     * @brief 接続先ポートなしのファクトリ接続かを判定する
+     * @else
+     * @brief Identify a local-only factory connection.
+     * @endif
+     */
+    bool isServiceConnection(const ConnectorProfile& profile) const;
+    /*!
+     * @if jp
+     * @brief コネクタが所有するアダプターを生成して接続する
+     * @else
+     * @brief Create and bind connector-owned adapters.
+     * @endif
+     */
+    ReturnCode_t connectServices(const ConnectorProfile& profile);
+    /*!
+     * @if jp
+     * @brief コネクタの受付を停止し参照を復元してアダプターを破棄する
+     * @else
+     * @brief Stop, restore references, and destroy adapters owned by a connector.
+     * @endif
+     */
+    bool disconnectServices(const std::string& id);
+    class ServiceState;
+    std::unique_ptr<ServiceState> m_serviceState;
 
     // functors
     /*!
