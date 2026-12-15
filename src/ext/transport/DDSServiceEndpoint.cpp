@@ -274,17 +274,18 @@ namespace RTC
     impl->writer = impl->publisher->create_datawriter(impl->writeTopic, wqos);
     impl->reader = impl->subscriber->create_datareader(impl->readTopic, rqos);
 #else
-    eprosima::fastrtps::PublisherAttributes wattr;
-    eprosima::fastrtps::SubscriberAttributes rattr;
-    wattr.topic.topicName = writeTopic; wattr.topic.topicDataType = writeType;
-    rattr.topic.topicName = readTopic; rattr.topic.topicDataType = readType;
-    wattr.topic.topicKind = native::NO_KEY; rattr.topic.topicKind = native::NO_KEY;
-    wattr.qos.m_reliability.kind = eprosima::fastrtps::RELIABLE_RELIABILITY_QOS;
-    rattr.qos.m_reliability.kind = eprosima::fastrtps::RELIABLE_RELIABILITY_QOS;
-    wattr.topic.historyQos.kind = eprosima::fastrtps::KEEP_ALL_HISTORY_QOS;
-    rattr.topic.historyQos.kind = eprosima::fastrtps::KEEP_ALL_HISTORY_QOS;
-    impl->writer = eprosima::fastrtps::Domain::createPublisher(impl->participant, wattr, &impl->writerMatch);
-    impl->reader = eprosima::fastrtps::Domain::createSubscriber(impl->participant, rattr, &impl->readerMatch);
+    // DDS attributes can exceed the permitted stack-frame size in Release builds.
+    std::unique_ptr<eprosima::fastrtps::PublisherAttributes> wattr(new eprosima::fastrtps::PublisherAttributes());
+    std::unique_ptr<eprosima::fastrtps::SubscriberAttributes> rattr(new eprosima::fastrtps::SubscriberAttributes());
+    wattr->topic.topicName = writeTopic; wattr->topic.topicDataType = writeType;
+    rattr->topic.topicName = readTopic; rattr->topic.topicDataType = readType;
+    wattr->topic.topicKind = native::NO_KEY; rattr->topic.topicKind = native::NO_KEY;
+    wattr->qos.m_reliability.kind = eprosima::fastrtps::RELIABLE_RELIABILITY_QOS;
+    rattr->qos.m_reliability.kind = eprosima::fastrtps::RELIABLE_RELIABILITY_QOS;
+    wattr->topic.historyQos.kind = eprosima::fastrtps::KEEP_ALL_HISTORY_QOS;
+    rattr->topic.historyQos.kind = eprosima::fastrtps::KEEP_ALL_HISTORY_QOS;
+    impl->writer = eprosima::fastrtps::Domain::createPublisher(impl->participant, *wattr, &impl->writerMatch);
+    impl->reader = eprosima::fastrtps::Domain::createSubscriber(impl->participant, *rattr, &impl->readerMatch);
 #endif
     if (!impl->writer || !impl->reader) { throw std::runtime_error("Cannot create DDS service writer/reader"); }
   }
