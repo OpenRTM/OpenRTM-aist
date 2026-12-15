@@ -1,7 +1,7 @@
 # 生成Provider・Consumerの最小実行サンプル
 
 外部ミドルウェアやネームサーバーを使わず、1プロセス内で生成Provider・Consumerの両方を動かす。
-既存の`../LoopbackServiceTransport.cpp`をアダプターの実装例として再利用し、`SimpleServiceDemo.cpp`から接続・呼び出し・切断を実行する。
+既存の`LoopbackServiceTransport.cpp`をアダプターの実装例として再利用し、`SimpleServiceDemo.cpp`から接続・呼び出し・切断を実行する。
 RTCコンポーネントの周期実行や登録処理を省略し、実際のCorbaPortとCORBA Servant/Consumerで構成した最小例である。
 
 ```mermaid
@@ -27,8 +27,8 @@ sequenceDiagram
 | ファイル・クラス | 内容 |
 |---|---|
 | `SimpleServiceDemo.cpp` | RTC側のサービス実装、Consumer登録、コネクタ接続、echo呼び出し、切断 |
-| `../ServiceInterop.idl` | `Interop::EchoService::echo(string)`の定義 |
-| `../LoopbackServiceTransport.cpp`の`Provider` | `RTC::ServiceProvider`実装。`init()`で`ClientServant`をPOA登録し、`getObject()`でRTC Consumerへ渡す |
+| `ServiceInterop.idl` | `Interop::EchoService::echo(string)`の定義 |
+| `LoopbackServiceTransport.cpp`の`Provider` | `RTC::ServiceProvider`実装。`init()`で`ClientServant`をPOA登録し、`getObject()`でRTC Consumerへ渡す |
 | 同ファイルの`ClientServant` | RTC Consumerからのechoを模擬ミドルウェアの`request()`へ転送 |
 | 同ファイルの`Consumer` | `RTC::ServiceConsumer`実装。`init()`でRTC Provider参照を取得し、`activate()`で要求ハンドラーを登録 |
 | 同ファイルの`request()` | ハンドラーを呼ぶ、同一プロセス限定の模擬ミドルウェア |
@@ -62,7 +62,6 @@ cmake -S <OpenRTMソース>/examples/ServiceTransport/Simple -B build/simple-ser
   -DOPENRTM_SOURCE_DIR=<OpenRTMソース> `
   -DOPENRTM_BUILD_DIR=<OpenRTMビルド> -DORB_ROOT=<omniORBのSDK>
 cmake --build build/simple-service --config Release
-ctest --test-dir build/simple-service -C Release -V
 ```
 
 RTC、RTCSkel、omniORBのDLLをPATHへ追加する。直接起動する場合はReleaseフォルダーで次を実行する。
@@ -71,15 +70,10 @@ RTC、RTCSkel、omniORBのDLLをPATHへ追加する。直接起動する場合�
 .\SimpleServiceDemo.exe .\LoopbackServiceTransport.dll
 ```
 
-Linuxの場合は`ORB_ROOT`と`-A x64`を省略し、`cmake --build`と`ctest`の`--config/-C Release`も省略する。
+Linuxの場合は`ORB_ROOT`と`-A x64`を省略し、`cmake --build`の`--config Release`も省略する。
 実行コマンドは`./SimpleServiceDemo ./LoopbackServiceTransport.so`。
 
-今回の作業フォルダでは次のスクリプトでビルドと実行を再現できる。
-
-```powershell
-pwsh -NoProfile -File build/Test-Simple-Service-Windows.ps1
-wsl -d Ubuntu -- bash build/Test-Simple-Service-WSL.sh
-```
+単体テストとサンプルのスモークテスト登録は本体に含めず、`openrtm-test/ServiceTransport`で管理する。ビルド後は上記の実行コマンドでサンプルを直接起動できる。
 
 出力例：
 
@@ -97,3 +91,5 @@ Disconnected: generated Provider and Consumer destroyed
 ## 本体側の共通処理
 
 `rtm/ServiceTransportSupport.h`の`RTC::ServiceProviderBase<Servant>`でPOA登録と所有権を管理する。Consumerがあるアダプターは`RTC::ServiceConsumerBase<Interface>`でRTC参照を管理する。通信方式固有の受付停止・処理完了待ちはアダプター側に残す。詳細は`docs/ServiceTransport.md`を参照する。
+
+より単純な例として、外部通信なしのProviderと周期スレッドを持つConsumerを`../Minimal`に追加した。Loopbackの実装と動作は維持している。

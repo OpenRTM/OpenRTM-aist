@@ -8,8 +8,13 @@
 #include <stdexcept>
 
 namespace {
-/*! @if jp @brief 失敗時に説明付きの例外を送出する
- * @else @brief Throw an explanatory exception on failure. @endif */
+/*!
+ * @if jp
+ * @brief 失敗時に説明付きの例外を送出する
+ * @else
+ * @brief Throw an explanatory exception on failure.
+ * @endif
+ */
 void check(bool ok, const char* message) {
   if (!ok) { throw std::runtime_error(message); }
 }
@@ -17,16 +22,26 @@ void check(bool ok, const char* message) {
 // This is the business service that would normally belong to an RTC.
 class Echo : public POA_Interop::EchoService {
 public:
-  /*! @if jp @brief 受信文字列に接頭辞を付けて返す
-   * @else @brief Return the received string with a prefix. @endif */
+  /*!
+   * @if jp
+   * @brief 受信文字列に接頭辞を付けて返す
+   * @else
+   * @brief Return the received string with a prefix.
+   * @endif
+   */
   char* echo(const char* value) override {
     std::cout << "RTC Provider: echo(" << value << ")" << std::endl;
     return CORBA::string_dup((std::string("Hello, ") + value).c_str());
   }
 };
 
-/*! @if jp @brief 相手ポートを指定せずアダプターを選択する
- * @else @brief Select adapters without specifying a peer port. @endif */
+/*!
+ * @if jp
+ * @brief 相手ポートを指定せずアダプターを選択する
+ * @else
+ * @brief Select adapters without specifying a peer port.
+ * @endif
+ */
 RTC::ConnectorProfile profile(const char* name) {
   RTC::ConnectorProfile p;
   p.name = name;
@@ -39,8 +54,13 @@ RTC::ConnectorProfile profile(const char* name) {
   return p;
 }
 
-/*! @if jp @brief 接続・要求・切断による生成ProviderとConsumerの動作を示す
- * @else @brief Demonstrate generated providers and consumers through connect, call and disconnect. @endif */
+/*!
+ * @if jp
+ * @brief 接続・要求・切断による生成ProviderとConsumerの動作を示す
+ * @else
+ * @brief Demonstrate generated providers and consumers through connect, call and disconnect.
+ * @endif
+ */
 void demonstrate() {
   PortableServer::Servant_var<Echo> implementation = new Echo;
   RTC::CorbaConsumer<Interop::EchoService> client;
@@ -82,8 +102,13 @@ void demonstrate() {
 }
 }
 
-/*! @if jp @brief モジュールを動的ロードして最小サンプルを実行する
- * @else @brief Load the adapter module dynamically and run the minimal sample. @endif */
+/*!
+ * @if jp
+ * @brief モジュールを動的ロードして最小サンプルを実行する
+ * @else
+ * @brief Load the adapter module dynamically and run the minimal sample.
+ * @endif
+ */
 int main(int argc, char** argv) {
   if (argc != 2) {
     std::cerr << "Usage: SimpleServiceDemo <LoopbackServiceTransport module>" << std::endl;

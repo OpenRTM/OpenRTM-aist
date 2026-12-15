@@ -1,4 +1,4 @@
-#include "ROS2ServiceTransport.h"
+#include <ROS2Transport/ROS2ServiceTransport.h>
 #include <fastcdr/Cdr.h>
 #include <fastcdr/FastBuffer.h>
 #include <array>
@@ -73,8 +73,13 @@ namespace
     using Servant = ClientServant;
     static constexpr const char* requestType = ::requestType;
     static constexpr const char* responseType = ::responseType;
-    /*! @if jp @brief DDS要求をRTCへ転送し応答を符号化する
-     * @else @brief Invoke the RTC service and encode its response. @endif */
+    /*!
+     * @if jp
+     * @brief DDS要求をRTCへ転送し応答を符号化する
+     * @else
+     * @brief Invoke the RTC service and encode its response.
+     * @endif
+     */
     static RTC::ByteData invoke(const Reference& reference, const RTC::ByteData& data)
     {
       const auto values = decode(data, true);

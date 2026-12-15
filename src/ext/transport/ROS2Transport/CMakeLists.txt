@@ -18,6 +18,7 @@ find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(fastcdr REQUIRED)
+find_package(Threads REQUIRED)
 if(FASTDDS_ENABLE)
 	find_package(fastdds REQUIRED CONFIG)
 else()
@@ -37,14 +38,16 @@ endif()
 
 set(target ROS2Transport)
 
-set(srcs ROS2Transport.cpp ROS2Transport.h ROS2MessageInfo.cpp ROS2MessageInfo.h ROS2Serializer.cpp ROS2Serializer.h)
+set(srcs ROS2Transport.cpp ROS2Transport.h ROS2MessageInfo.cpp ROS2MessageInfo.h ROS2Serializer.cpp ROS2Serializer.h ROS2ServiceTransport.h)
 
 set(INSTALL_ROS2TRANSPORT_LIB_DIR ${INSTALL_RTM_EXT_DIR}/transport)
 set(INSTALL_ROS2TRANSPORT_INCLUDE_DIR ${INSTALL_RTM_INCLUDE_DIR}/rtm/ext)
 if(FASTDDS_ENABLE)
 	set(INSTALL_FASTDDSTRANSPORT_LIB FastDDSTransport)
+	set(INSTALL_ROS2TRANSPORT_DDS_LIB FastDDSTransport)
 else()
 	set(INSTALL_FASTRTPSTRANSPORT_LIB FastRTPSTransport)
+	set(INSTALL_ROS2TRANSPORT_DDS_LIB FastRTPSTransport)
 endif()
 
 if(VXWORKS AND NOT RTP)
@@ -161,7 +164,7 @@ endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/install_manifest.txt.in ${PROJECT_BINARY_DIR}/install_manifest.txt @ONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/install_manifest.txt.in ${CMAKE_BINARY_DIR}/install_manifest.txt @ONLY)
 
-install(FILES ROS2MessageInfo.h ROS2Serializer.h DESTINATION ${INSTALL_ROS2TRANSPORT_INCLUDE_DIR}/ROS2Transport COMPONENT ext)
+install(FILES ROS2MessageInfo.h ROS2Serializer.h ROS2ServiceTransport.h DESTINATION ${INSTALL_ROS2TRANSPORT_INCLUDE_DIR}/ROS2Transport COMPONENT ext)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/ROS2TransportConfig.cmake.in ${PROJECT_BINARY_DIR}/ROS2TransportConfig.cmake @ONLY)
 if(UNIX)
 	install(FILES ${PROJECT_BINARY_DIR}/ROS2TransportConfig.cmake DESTINATION ${INSTALL_ROS2TRANSPORT_CMAKE_DIR} COMPONENT cmakefiles)
@@ -215,4 +218,15 @@ install(
 
 if(FASTDDS_ENABLE)
   target_compile_definitions(ROS2Transport PRIVATE OPENRTM_ROS2_FASTDDS)
+endif()
+
+# Public service headers also use the common DDS endpoint API.
+install(FILES ../DDSServiceEndpoint.h DESTINATION ${INSTALL_ROS2TRANSPORT_INCLUDE_DIR} COMPONENT ext)
+target_include_directories(${target} PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>
+  $<INSTALL_INTERFACE:${INSTALL_ROS2TRANSPORT_INCLUDE_DIR}>)
+if(VXWORKS AND NOT RTP)
+  target_link_libraries(${target} Threads::Threads)
+else()
+  target_link_libraries(${target} PUBLIC Threads::Threads)
 endif()

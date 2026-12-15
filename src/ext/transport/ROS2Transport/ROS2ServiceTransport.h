@@ -1,4 +1,14 @@
-#pragma once
+// -*- C++ -*-
+/*!
+ * @file ROS2ServiceTransport.h
+ * @if jp
+ * @brief DDSを利用するROS 2サービスアダプターの共通処理
+ * @else
+ * @brief Common support for DDS-based ROS 2 service adapters.
+ * @endif
+ */
+#ifndef RTC_ROS2SERVICETRANSPORT_H
+#define RTC_ROS2SERVICETRANSPORT_H
 #include <rtm/ServiceTransportSupport.h>
 #include <rtm/Manager.h>
 #include <DDSServiceEndpoint.h>
@@ -10,8 +20,13 @@
 #include <thread>
 namespace ROS2Service
 {
-  /*! @if jp @brief サービス型に依存しないDDS要求・応答の状態
-   * @else @brief Service-independent DDS request/reply state. @endif */
+  /*!
+   * @if jp
+   * @brief サービス型に依存しないDDS要求・応答の状態
+   * @else
+   * @brief Service-independent DDS request/reply state.
+   * @endif
+   */
   class ClientState
   {
   public:
@@ -204,3 +219,5 @@ namespace ROS2Service
     std::thread worker;
   };
 }
+
+#endif // RTC_ROS2SERVICETRANSPORT_H

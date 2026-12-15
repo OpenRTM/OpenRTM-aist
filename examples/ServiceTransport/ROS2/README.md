@@ -108,7 +108,7 @@ ROS側クライアントでタイムアウトを設定する。
 ## 検証
 
 ```sh
-ctest --test-dir build/ros2-service -V --output-on-failure
+# 単体テストはopenrtm-test/ServiceTransport/Adaptersで別途構成する
 ```
 
 - 独立したROS 2標準サーバーとRTC Consumerの通信。
@@ -126,7 +126,7 @@ ROS型情報はアンロード前に試験コードで解除し、正常終了�
 
 ## サービス型ごとの処理と共通処理
 
-`ROS2ServiceTransport.h`は型に依存しない`ClientState`と、Traitsで型を選択する
+本体拡張の`src/ext/transport/ROS2Transport/ROS2ServiceTransport.h`は型に依存しない`ClientState`と、Traitsで型を選択する
 `Provider<Traits>`、`Consumer<Traits>`を提供する。DDS通信、要求ID照合、タイムアウト、
 POA登録、接続・切断時の資源管理は共通である。
 型ごとのTraitsはCORBAインターフェース型、Servant、DDS要求・応答型名、
@@ -164,7 +164,7 @@ classDiagram
 - `ROS2AddTwoIntsServiceTransport.cpp`：既存のAddTwoInts用変換とServant。従来のモジュール名・初期化関数を維持する。
 - `ROS2StandardServiceTransport.cpp`：SetBoolとTrigger用の変換とServant。`ROS2StandardServiceTransportInit`で登録する。
 - `StandardServices.idl`：`SetBoolService::set(bool)`と`TriggerService::trigger()`。戻り値は`StatusResponse { success, message }`。
-- `ROS2StandardServicesTests.cpp`、`test_ros2_standard_services.py`：独立したrclpyのクライアント・サーバーとの双方向通信。
+- `openrtm-test/ServiceTransport/Adapters/ROS2`内の`ROS2StandardServicesTests.cpp`、`test_ros2_standard_services.py`：独立したrclpyのクライアント・サーバーとの双方向通信。
 
 定義はROS 2標準の[SetBool.srv](https://github.com/ros2/common_interfaces/blob/jazzy/std_srvs/srv/SetBool.srv)、
 [Trigger.srv](https://github.com/ros2/common_interfaces/blob/jazzy/std_srvs/srv/Trigger.srv)に対応する。
@@ -185,3 +185,25 @@ RTC ProviderをROSへ公開する場合は`service.consumer`を`service.provider
 ## 本体側の共通処理
 
 `rtm/ServiceTransportSupport.h`の`RTC::ServiceProviderBase<Servant>`でPOA登録と所有権を管理する。Consumerがあるアダプターは`RTC::ServiceConsumerBase<Interface>`でRTC参照を管理する。通信方式固有の受付停止・処理完了待ちはアダプター側に残す。詳細は`docs/ServiceTransport.md`を参照する。
+
+ROS 2の検証プログラム、Pythonドライバー、CTest登録はすべて`openrtm-test/ServiceTransport/Adapters/ROS2`へ分離した。本体のCMakeはアダプターのみを生成する。
+
+## 共通ヘッダーの利用
+
+ROS 2サービス共通処理はサンプルから本体のROS2Transport拡張へ移動した。
+各アダプターでは次のようにincludeする。
+
+```cpp
+#include <ROS2Transport/ROS2ServiceTransport.h>
+```
+
+ソースツリーで使う場合は`src/ext/transport`をincludeパスへ追加する。
+インストール時は既存のROS2Transportヘッダーと同じ`rtm/ext/ROS2Transport`へ配置する。
+依存する`DDSServiceEndpoint.h`は`rtm/ext`にも配置する。
+サービス型ごとのIDL、Servant、符号化・復号、Traitsは各アダプターに実装する。
+
+CMakeでインストール済み拡張を使う場合は、OpenRTMとROS2Transportの検索パスを設定したうえで
+`find_package(ROS2Transport REQUIRED)`を実行する。
+`OPENRTM_INCLUDE_DIRS`と`ROS2TRANSPORT_INCLUDE_DIRS`をincludeパスへ追加し、
+`OPENRTM_LIBRARIES`と`ROS2TRANSPORT_LIBRARIES`をリンクする。
+ROS2TRANSPORT_LIBRARIESには選択したDDSバックエンドとThreads::Threadsも含める。

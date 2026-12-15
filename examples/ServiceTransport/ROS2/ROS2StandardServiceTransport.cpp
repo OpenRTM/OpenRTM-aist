@@ -1,12 +1,17 @@
-#include "ROS2ServiceTransport.h"
+#include <ROS2Transport/ROS2ServiceTransport.h>
 #include <fastcdr/Cdr.h>
 #include <fastcdr/FastBuffer.h>
 #include <array>
 #include "StandardServices.hh"
 namespace
 {
-/*! @if jp @brief 動的バッファにROS互換CDRを符号化する
- * @else @brief Encode ROS-compatible CDR in a growable buffer. @endif */
+/*!
+ * @if jp
+ * @brief 動的バッファにROS互換CDRを符号化する
+ * @else
+ * @brief Encode ROS-compatible CDR in a growable buffer.
+ * @endif
+ */
 template<class F> RTC::ByteData encode(F fields)
 {
   eprosima::fastcdr::FastBuffer buffer;
@@ -17,8 +22,13 @@ template<class F> RTC::ByteData encode(F fields)
   data.writeData(reinterpret_cast<const unsigned char*>(buffer.getBuffer()), cdr.get_serialized_data_length());
   return data;
 }
-/*! @if jp @brief 状態応答を復号する
- * @else @brief Decode a status response. @endif */
+/*!
+ * @if jp
+ * @brief 状態応答を復号する
+ * @else
+ * @brief Decode a status response.
+ * @endif
+ */
 ROS2Interop::StatusResponse* response(const RTC::ByteData& data)
 {
   eprosima::fastcdr::FastBuffer buffer(reinterpret_cast<char*>(data.getBuffer()), data.getDataLength());
@@ -28,18 +38,33 @@ ROS2Interop::StatusResponse* response(const RTC::ByteData& data)
   auto result = std::make_unique<ROS2Interop::StatusResponse>();
   result->success = success; result->message = message.c_str(); return result.release();
 }
-/*! @if jp @brief 状態応答を符号化する
- * @else @brief Encode a status response. @endif */
+/*!
+ * @if jp
+ * @brief 状態応答を符号化する
+ * @else
+ * @brief Encode a status response.
+ * @endif
+ */
 RTC::ByteData encodeResponse(const ROS2Interop::StatusResponse& value)
 { return encode([&](auto& cdr) { cdr << bool(value.success) << std::string(value.message.in()); }); }
 class SetBoolServant : public POA_ROS2Interop::SetBoolService
 {
 public:
-/*! @if jp @brief DDS状態を共有する
- * @else @brief Share the DDS client state. @endif */
+/*!
+ * @if jp
+ * @brief DDS状態を共有する
+ * @else
+ * @brief Share the DDS client state.
+ * @endif
+ */
 explicit SetBoolServant(std::shared_ptr<ROS2Service::ClientState> state) : state(std::move(state)) {}
-/*! @if jp @brief RTC要求をDDSへ転送する
- * @else @brief Forward an RTC request over DDS. @endif */
+/*!
+ * @if jp
+ * @brief RTC要求をDDSへ転送する
+ * @else
+ * @brief Forward an RTC request over DDS.
+ * @endif
+ */
 ROS2Interop::StatusResponse* set(CORBA::Boolean value) override
   { return response(state->call(encode([&](auto& cdr) { cdr << bool(value); }))); }
 private:
@@ -52,8 +77,13 @@ struct SetBoolTraits
   using Servant = SetBoolServant;
   static constexpr const char* requestType = "std_srvs::srv::dds_::SetBool_Request_";
   static constexpr const char* responseType = "std_srvs::srv::dds_::SetBool_Response_";
-/*! @if jp @brief DDS要求をRTCへ転送し応答を符号化する
- * @else @brief Invoke the RTC service and encode its response. @endif */
+/*!
+ * @if jp
+ * @brief DDS要求をRTCへ転送し応答を符号化する
+ * @else
+ * @brief Invoke the RTC service and encode its response.
+ * @endif
+ */
 static RTC::ByteData invoke(const Reference& reference, const RTC::ByteData& data)
   {
       eprosima::fastcdr::FastBuffer buffer(reinterpret_cast<char*>(data.getBuffer()), data.getDataLength());
@@ -66,11 +96,21 @@ static RTC::ByteData invoke(const Reference& reference, const RTC::ByteData& dat
 class TriggerServant : public POA_ROS2Interop::TriggerService
 {
 public:
-/*! @if jp @brief DDS状態を共有する
- * @else @brief Share the DDS client state. @endif */
+/*!
+ * @if jp
+ * @brief DDS状態を共有する
+ * @else
+ * @brief Share the DDS client state.
+ * @endif
+ */
 explicit TriggerServant(std::shared_ptr<ROS2Service::ClientState> state) : state(std::move(state)) {}
-/*! @if jp @brief RTC要求をDDSへ転送する
- * @else @brief Forward an RTC request over DDS. @endif */
+/*!
+ * @if jp
+ * @brief RTC要求をDDSへ転送する
+ * @else
+ * @brief Forward an RTC request over DDS.
+ * @endif
+ */
 ROS2Interop::StatusResponse* trigger() override
   { return response(state->call(encode([&](auto& cdr) { cdr << std::uint8_t(0); }))); }
 private:
@@ -83,8 +123,13 @@ struct TriggerTraits
   using Servant = TriggerServant;
   static constexpr const char* requestType = "std_srvs::srv::dds_::Trigger_Request_";
   static constexpr const char* responseType = "std_srvs::srv::dds_::Trigger_Response_";
-/*! @if jp @brief DDS要求をRTCへ転送し応答を符号化する
- * @else @brief Invoke the RTC service and encode its response. @endif */
+/*!
+ * @if jp
+ * @brief DDS要求をRTCへ転送し応答を符号化する
+ * @else
+ * @brief Invoke the RTC service and encode its response.
+ * @endif
+ */
 static RTC::ByteData invoke(const Reference& reference, const RTC::ByteData& data)
   {
       // ROS 2 represents an empty request with a dummy uint8 field.
@@ -101,8 +146,13 @@ static RTC::ByteData invoke(const Reference& reference, const RTC::ByteData& dat
 #else
 #define ROS2_SERVICE_EXPORT
 #endif
-/*! @if jp @brief SetBoolとTriggerのファクトリを登録する
- * @else @brief Register SetBool and Trigger factories. @endif */
+/*!
+ * @if jp
+ * @brief SetBoolとTriggerのファクトリを登録する
+ * @else
+ * @brief Register SetBool and Trigger factories.
+ * @endif
+ */
 extern "C" ROS2_SERVICE_EXPORT void ROS2StandardServiceTransportInit(RTC::Manager* manager)
 {
   RTC::DDSServiceEndpoint::initialize(*manager);

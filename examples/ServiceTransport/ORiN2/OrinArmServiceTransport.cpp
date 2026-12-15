@@ -16,6 +16,31 @@ namespace {
 JARA_ARM::RETURN_ID* result(CORBA::Long code, const char* message) {
  auto r=std::make_unique<JARA_ARM::RETURN_ID>();r->id=code;r->comment=message;return r.release();
 }
+/*!
+ * @if jp
+ * @brief IDLの手先姿勢をSI表現へ変換する
+ * @else
+ * @brief Convert an IDL Cartesian pose to the SI representation.
+ * @endif
+ */
+OrinArm::CartesianPose poseFromIDL(const JARA_ARM::CarPosWithElbow& value) {
+ OrinArm::CartesianPose pose;
+ for(int i=0;i<3;++i)for(int j=0;j<4;++j)pose.matrix[i][j]=value.carPos[i][j];
+ pose.figure=value.structFlag;
+ // COBOTTA has six axes; the redundant elbow-angle field is not used.
+ return pose;
+}
+/*!
+ * @if jp
+ * @brief 関節列を標準コンテナーへ変換する
+ * @else
+ * @brief Convert an IDL joint sequence to a standard container.
+ * @endif
+ */
+std::vector<double> jointValues(const JARA_ARM::JointPos& value) {
+ std::vector<double> result;result.reserve(value.length());
+ for(CORBA::ULong i=0;i<value.length();++i)result.push_back(value[i]);return result;
+}
 class ServantState {
 protected:
  std::mutex mutex;
@@ -48,6 +73,7 @@ template<class F> JARA_ARM::RETURN_ID* perform(F fn) {
  std::lock_guard<std::mutex> lock(mutex);
  if(!session) return result(JARA_ARM::STATUS_ERR,"Connector has been disconnected");
  try {fn();return result(JARA_ARM::OK,"");}
+ catch(const OrinArm::StateError& e){return result(JARA_ARM::STATUS_ERR,e.what());}
  catch(const OrinArm::NoServo& e){return result(JARA_ARM::NOT_SV_ON_ERR,e.what());}
  catch(const std::invalid_argument& e){return result(JARA_ARM::VALUE_ERR,e.what());}
  catch(const std::exception& e){return result(JARA_ARM::NG,e.what());}
@@ -193,14 +219,18 @@ JARA_ARM::RETURN_ID* getBaseOffset(::JARA_ARM::HgMatrix offset) override {
 }
 /*!
  * @if jp
- * @brief getFeedbackPosCartesianを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief Work0・Tool0の手先姿勢を同次変換行列で返す
  * @else
- * @brief Handle getFeedbackPosCartesian; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Return the Work0/Tool0 Cartesian pose as a homogeneous transform.
  * @endif
  */
 JARA_ARM::RETURN_ID* getFeedbackPosCartesian(::JARA_ARM::CarPosWithElbow& pos) override {
  pos={};
- return result(JARA_ARM::NOT_IMPLEMENTED,"getFeedbackPosCartesian is not implemented by this prototype");
+ return perform([&]{
+  const auto value=session->cartesian();
+  for(int i=0;i<3;++i)for(int j=0;j<4;++j)pos.carPos[i][j]=value.matrix[i][j];
+  pos.structFlag=value.figure;pos.elbow=0.0;
+ });
 }
 /*!
  * @if jp
@@ -272,14 +302,13 @@ JARA_ARM::RETURN_ID* moveGripper(::JARA_ARM::ULONG angleRatio) override {
 }
 /*!
  * @if jp
- * @brief moveLinearCartesianAbsを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief 絶対手先位置・姿勢への直線移動指令を送る
  * @else
- * @brief Handle moveLinearCartesianAbs; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Submit a linear move to an absolute Cartesian pose.
  * @endif
  */
 JARA_ARM::RETURN_ID* moveLinearCartesianAbs(const ::JARA_ARM::CarPosWithElbow& carPoint) override {
- (void)carPoint;
- return result(JARA_ARM::NOT_IMPLEMENTED,"moveLinearCartesianAbs is not implemented by this prototype");
+ return perform([&]{session->moveCartesian(poseFromIDL(carPoint),true);});
 }
 /*!
  * @if jp
@@ -294,14 +323,13 @@ JARA_ARM::RETURN_ID* moveLinearCartesianRel(const ::JARA_ARM::CarPosWithElbow& c
 }
 /*!
  * @if jp
- * @brief movePTPCartesianAbsを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief 絶対手先位置・姿勢へのPTP移動指令を送る
  * @else
- * @brief Handle movePTPCartesianAbs; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Submit a PTP move to an absolute Cartesian pose.
  * @endif
  */
 JARA_ARM::RETURN_ID* movePTPCartesianAbs(const ::JARA_ARM::CarPosWithElbow& carPoint) override {
- (void)carPoint;
- return result(JARA_ARM::NOT_IMPLEMENTED,"movePTPCartesianAbs is not implemented by this prototype");
+ return perform([&]{session->moveCartesian(poseFromIDL(carPoint),false);});
 }
 /*!
  * @if jp
@@ -326,14 +354,13 @@ return perform([&]{std::vector<double> v;for(CORBA::ULong i=0;i<jointPoints.leng
 }
 /*!
  * @if jp
- * @brief movePTPJointRelを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief 関節相対角を指定して移動指令を送る
  * @else
- * @brief Handle movePTPJointRel; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Submit a relative joint motion command.
  * @endif
  */
 JARA_ARM::RETURN_ID* movePTPJointRel(const ::JARA_ARM::JointPos& jointPoints) override {
- (void)jointPoints;
- return result(JARA_ARM::NOT_IMPLEMENTED,"movePTPJointRel is not implemented by this prototype");
+ return perform([&]{session->moveRelative(jointValues(jointPoints));});
 }
 /*!
  * @if jp
@@ -478,14 +505,13 @@ JARA_ARM::RETURN_ID* setSoftLimitCartesian(const ::JARA_ARM::LimitValue& xLimit,
 }
 /*!
  * @if jp
- * @brief setSpeedCartesianを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief 直線移動に使う速度割合を設定する
  * @else
- * @brief Handle setSpeedCartesian; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Set the speed percentage used for linear motion.
  * @endif
  */
 JARA_ARM::RETURN_ID* setSpeedCartesian(::JARA_ARM::ULONG spdRatio) override {
- (void)spdRatio;
- return result(JARA_ARM::NOT_IMPLEMENTED,"setSpeedCartesian is not implemented by this prototype");
+ return perform([&]{session->speedCartesian(spdRatio);});
 }
 /*!
  * @if jp
@@ -523,35 +549,34 @@ JARA_ARM::RETURN_ID* moveCircularCartesianRel(const ::JARA_ARM::CarPosWithElbow&
 }
 /*!
  * @if jp
- * @brief setHomeを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief セッション内のホーム関節角を保存する
  * @else
- * @brief Handle setHome; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Store the home joint position in the session.
  * @endif
  */
 JARA_ARM::RETURN_ID* setHome(const ::JARA_ARM::JointPos& jointPoint) override {
- (void)jointPoint;
- return result(JARA_ARM::NOT_IMPLEMENTED,"setHome is not implemented by this prototype");
+ return perform([&]{session->setHome(jointValues(jointPoint));});
 }
 /*!
  * @if jp
- * @brief getHomeを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief 設定済みのホーム関節角を返す
  * @else
- * @brief Handle getHome; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Return the configured home joint position.
  * @endif
  */
 JARA_ARM::RETURN_ID* getHome(::JARA_ARM::JointPos_out jointPoint) override {
- jointPoint=new ::JARA_ARM::JointPos();
- return result(JARA_ARM::NOT_IMPLEMENTED,"getHome is not implemented by this prototype");
+ jointPoint=new JARA_ARM::JointPos();
+ return perform([&]{auto value=session->home();jointPoint->length(static_cast<CORBA::ULong>(value.size()));for(CORBA::ULong i=0;i<jointPoint->length();++i)(*jointPoint)[i]=value[i];});
 }
 /*!
  * @if jp
- * @brief goHomeを処理する（未対応操作はNOT_IMPLEMENTED）
+ * @brief 設定済みのホーム関節角へのPTP指令を送る
  * @else
- * @brief Handle goHome; unsupported operations return NOT_IMPLEMENTED.
+ * @brief Submit a PTP move to the configured home joint position.
  * @endif
  */
 JARA_ARM::RETURN_ID* goHome() override {
- return result(JARA_ARM::NOT_IMPLEMENTED,"goHome is not implemented by this prototype");
+ return perform([&]{session->goHome();});
 }
 };
 template<class Servant> class Provider : public RTC::ServiceProviderBase<Servant> {
