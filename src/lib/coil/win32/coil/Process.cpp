@@ -147,7 +147,7 @@ namespace coil
       char buffer[4096];
       DWORD bytesRead = 0;
       BOOL readOk;
-      while ((readOk = ReadFile(rPipe, buffer, sizeof(buffer), &bytesRead, nullptr)) && bytesRead != 0)
+      while ((readOk = ReadFile(rPipe, buffer, sizeof(buffer), &bytesRead, nullptr)) != FALSE && bytesRead != 0)
       {
           output.append(buffer, bytesRead);
       }
