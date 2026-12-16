@@ -115,15 +115,19 @@ set CMAKE_OPT=-DRTM_VC_VER=%VC_VERSION% ^
 
 :CMAKE_BUILD
 call :CMAKE_Debug
+if errorlevel 1 exit /b 1
 call :CMAKE_Release
-exit /b
+if errorlevel 1 exit /b 1
+exit /b 0
 
 :CMAKE_Release
 if exist build-release rmdir /s/q build-release
 mkdir build-release
 cd build-release
 cmake %CMAKE_OPT% 
+if errorlevel 1 exit /b 1
 cmake --build . --verbose --config Release
+if errorlevel 1 exit /b 1
 if "%GITHUB_ACTION%"=="OFF" cmake --install .
 cd ..
 exit /b
@@ -134,7 +138,9 @@ mkdir build-debug
 cd build-debug
 echo [INFO] Cmake options: %CMAKE_OPT%
 cmake %CMAKE_OPT%
+if errorlevel 1 exit /b 1
 cmake --build . --verbose --config Debug
+if errorlevel 1 exit /b 1
 if "%GITHUB_ACTION%"=="OFF" cmake --install . --config Debug
 cd ..
 exit /b
