@@ -38,11 +38,11 @@ echo [INFO] Using CMAKE_GENERATOR: %CMAKE_GENERATOR%
 
 @rem ======================================================== 
 
-@rem 下記はOpenRTM2.1.0版で変更不要
+@rem 下記はOpenRTM2.1.1版で変更不要
 @rem OpenSSLはOpenRTM向けにビルド済みバイナリをダウンロードするため
 @rem 下記バージョンの指定が必須
 set VC_VERSION=vc16
-set OMNI_VERSION=4.3.4
+set OMNI_VERSION=4.3.5
 set SSL_VC_VERSION=vc14
 set SSL_VERSION=3.0.1
 
