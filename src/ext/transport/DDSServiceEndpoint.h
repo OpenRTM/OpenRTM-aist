@@ -31,7 +31,7 @@ namespace RTC
      */
     bool operator==(const DDSServiceIdentity& rhs) const { return guid == rhs.guid && sequence == rhs.sequence; }
   };
-  class DDS_SERVICE_API DDSServiceEndpoint
+  class DDSServiceEndpoint
   {
   public:
     /*!
@@ -41,7 +41,7 @@ namespace RTC
      * @brief Initialize the existing DDS transport participant.
      * @endif
      */
-    static void initialize(Manager& manager);
+    static DDS_SERVICE_API void initialize(Manager& manager);
     /*!
      * @if jp
      * @brief 使用する既存DDS通信モジュール名を返す
@@ -49,7 +49,7 @@ namespace RTC
      * @brief Return the existing DDS backend module name.
      * @endif
      */
-    static const char* backend();
+    static DDS_SERVICE_API const char* backend();
     /*!
      * @if jp
      * @brief 既存参加者へサービスの要求・応答端点を追加する
@@ -57,7 +57,7 @@ namespace RTC
      * @brief Add request/reply endpoints to the existing participant.
      * @endif
      */
-    DDSServiceEndpoint(bool server, const std::string& service,
+    DDS_SERVICE_API DDSServiceEndpoint(bool server, const std::string& service,
                        const std::string& requestType, const std::string& responseType);
     /*!
      * @if jp
@@ -66,7 +66,7 @@ namespace RTC
      * @brief Remove only this service's endpoints.
      * @endif
      */
-    ~DDSServiceEndpoint();
+    DDS_SERVICE_API ~DDSServiceEndpoint();
     /*!
      * @if jp
      * @brief ReaderとWriterの両方の相手が発見されるまで待つ
@@ -74,7 +74,7 @@ namespace RTC
      * @brief Wait until peers match both reader and writer.
      * @endif
      */
-    bool waitMatched(std::chrono::milliseconds timeout);
+    DDS_SERVICE_API bool waitMatched(std::chrono::milliseconds timeout);
     /*!
      * @if jp
      * @brief 要求IDを付けて要求を送信する
@@ -82,7 +82,7 @@ namespace RTC
      * @brief Send a request and return its correlation identity.
      * @endif
      */
-    bool request(ByteData& data, DDSServiceIdentity& identity);
+    DDS_SERVICE_API bool request(ByteData& data, DDSServiceIdentity& identity);
     /*!
      * @if jp
      * @brief 対応する要求IDを付けて応答を送信する
@@ -90,7 +90,7 @@ namespace RTC
      * @brief Send a response with its request correlation identity.
      * @endif
      */
-    bool reply(ByteData& data, const DDSServiceIdentity& identity);
+    DDS_SERVICE_API bool reply(ByteData& data, const DDSServiceIdentity& identity);
     /*!
      * @if jp
      * @brief 要求または応答と対応IDを受信する
@@ -98,7 +98,7 @@ namespace RTC
      * @brief Receive a request or reply with its correlation identity.
      * @endif
      */
-    bool take(ByteData& data, DDSServiceIdentity& identity, std::chrono::milliseconds timeout);
+    DDS_SERVICE_API bool take(ByteData& data, DDSServiceIdentity& identity, std::chrono::milliseconds timeout);
     /*!
      * @if jp
      * @brief 共有しているDDS参加者を識別する
@@ -106,12 +106,61 @@ namespace RTC
      * @brief Identify the shared DDS participant.
      * @endif
      */
-    const void* participant() const;
+    DDS_SERVICE_API const void* participant() const;
     DDSServiceEndpoint(const DDSServiceEndpoint&) = delete;
     DDSServiceEndpoint& operator=(const DDSServiceEndpoint&) = delete;
   private:
     class Impl;
     std::unique_ptr<Impl> impl;
   };
+  /*!
+   * @if jp
+   * @brief 既存DDS参加者を共有して生のCDRトピックを受信する
+   * @else
+   * @brief Receive raw CDR topics using the existing DDS participant.
+   * @endif
+   */
+  class DDSSubscriptionEndpoint
+  {
+  public:
+    /*!
+     * @if jp
+     * @brief 指定したDDSトピック名と型名で受信端点を作る
+     * @else
+     * @brief Create a reader for the specified DDS topic and type names.
+     * @endif
+     */
+    DDS_SERVICE_API DDSSubscriptionEndpoint(const std::string& topic, const std::string& type);
+    /*!
+     * @if jp
+     * @brief 共有参加者を停止せず、この受信端点だけを解放する
+     * @else
+     * @brief Release this reader without stopping the shared participant.
+     * @endif
+     */
+    DDS_SERVICE_API ~DDSSubscriptionEndpoint();
+    /*!
+     * @if jp
+     * @brief 期限内に受信したCDRを取得する（ゼロは非待機）
+     * @else
+     * @brief Take CDR data within the timeout; zero means nonblocking.
+     * @endif
+     */
+    DDS_SERVICE_API bool take(ByteData& data, std::chrono::milliseconds timeout);
+    /*!
+     * @if jp
+     * @brief 共有するDDS参加者の識別子を返す
+     * @else
+     * @brief Return the identity of the shared DDS participant.
+     * @endif
+     */
+    DDS_SERVICE_API const void* participant() const;
+    DDSSubscriptionEndpoint(const DDSSubscriptionEndpoint&) = delete;
+    DDSSubscriptionEndpoint& operator=(const DDSSubscriptionEndpoint&) = delete;
+  private:
+    class Impl;
+    std::unique_ptr<Impl> impl;
+  };
+
 }
 #endif

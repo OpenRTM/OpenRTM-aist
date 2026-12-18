@@ -3,7 +3,7 @@
 #include <rtm/ManagerActionListener.h>
 #include <algorithm>
 #include <atomic>
-#include <cstdlib>
+#include <coil/OS.h>
 #include <iostream>
 #include <mutex>
 #include <stdexcept>
@@ -225,8 +225,8 @@ namespace RTC
 #endif
     if (properties.getProperty("domain.id").empty())
       {
-        const auto* domain = std::getenv("ROS_DOMAIN_ID");
-        properties["domain.id"] = domain == nullptr ? "0" : domain;
+        std::string domain;
+        properties["domain.id"] = coil::getenv("ROS_DOMAIN_ID", domain) ? domain : "0";
       }
     Backend::init(properties);
     static std::once_flag once;
@@ -325,7 +325,8 @@ namespace RTC
     auto sample = params.sample_identity();
     sample.writer_guid() = responseGuid;
     identity = identityFor(sample);
-    if (std::getenv("OPENRTM_DDS_TRACE")) { std::cerr << "DDS request seq=" << identity.sequence << " guid=" << sample.writer_guid() << std::endl; }
+    std::string trace;
+    if (coil::getenv("OPENRTM_DDS_TRACE", trace)) { std::cerr << "DDS request seq=" << identity.sequence << " guid=" << sample.writer_guid() << std::endl; }
     return true;
   }
   bool DDSServiceEndpoint::reply(ByteData& data, const DDSServiceIdentity& identity)
@@ -352,7 +353,8 @@ namespace RTC
             if (impl->server && info.related_sample_identity.writer_guid() != native::GUID_t::unknown())
               { sample.writer_guid() = info.related_sample_identity.writer_guid(); }
             identity = identityFor(sample);
-            if (std::getenv("OPENRTM_DDS_TRACE")) { std::cerr << "DDS take server=" << impl->server << " seq=" << identity.sequence << " guid=" << sample.writer_guid() << " bytes=" << data.getDataLength() << std::endl; }
+            std::string trace;
+            if (coil::getenv("OPENRTM_DDS_TRACE", trace)) { std::cerr << "DDS take server=" << impl->server << " seq=" << identity.sequence << " guid=" << sample.writer_guid() << " bytes=" << data.getDataLength() << std::endl; }
             return true;
           }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -360,4 +362,87 @@ namespace RTC
     while (std::chrono::steady_clock::now() < end);
     return false;
   }
+  class DDSSubscriptionEndpoint::Impl
+  {
+  public:
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+    eprosima::fastdds::dds::DomainParticipant* participant{nullptr};
+    eprosima::fastdds::dds::Subscriber* subscriber{nullptr};
+    eprosima::fastdds::dds::Topic* topic{nullptr};
+    eprosima::fastdds::dds::DataReader* reader{nullptr};
+#else
+    eprosima::fastrtps::Participant* participant{nullptr};
+    eprosima::fastrtps::Subscriber* reader{nullptr};
+#endif
+    /*!
+     * @if jp
+     * @brief 所有する受信端点とトピック参照を解除する
+     * @else
+     * @brief Release the owned reader and topic reference.
+     * @endif
+     */
+    ~Impl()
+    {
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+      if (reader) { subscriber->delete_datareader(reader); }
+      if (subscriber) { participant->delete_subscriber(subscriber); }
+      if (topic) { participant->delete_topic(topic); }
+#else
+      if (reader) { eprosima::fastrtps::Domain::removeSubscriber(reader); }
+#endif
+    }
+  };
+  DDSSubscriptionEndpoint::DDSSubscriptionEndpoint(const std::string& topic, const std::string& type)
+    : impl(new Impl())
+  {
+    if (topic.empty() || type.empty()) { throw std::invalid_argument("DDS topic and type are required"); }
+    impl->participant = Backend::instance().getParticipant();
+    if (!impl->participant) { throw std::runtime_error("DDS transport is not initialized"); }
+    registerType(type);
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+    using namespace eprosima::fastdds::dds;
+    static std::mutex topicMutex;
+    {
+      std::lock_guard<std::mutex> guard(topicMutex);
+      impl->topic = impl->participant->find_topic(topic, Duration_t(0, 0));
+      if (!impl->topic) { impl->topic = impl->participant->create_topic(topic, type, TOPIC_QOS_DEFAULT); }
+    }
+    impl->subscriber = impl->participant->create_subscriber(SUBSCRIBER_QOS_DEFAULT);
+    if (!impl->topic || !impl->subscriber) { throw std::runtime_error("Cannot create DDS topic subscriber"); }
+    DataReaderQos qos = DATAREADER_QOS_DEFAULT;
+    qos.reliability().kind = RELIABLE_RELIABILITY_QOS;
+    qos.history().kind = KEEP_ALL_HISTORY_QOS;
+    impl->reader = impl->subscriber->create_datareader(impl->topic, qos);
+#else
+    auto attributes = std::unique_ptr<eprosima::fastrtps::SubscriberAttributes>(new eprosima::fastrtps::SubscriberAttributes());
+    attributes->topic.topicName = topic;
+    attributes->topic.topicDataType = type;
+    attributes->topic.topicKind = native::NO_KEY;
+    attributes->qos.m_reliability.kind = eprosima::fastrtps::RELIABLE_RELIABILITY_QOS;
+    attributes->topic.historyQos.kind = eprosima::fastrtps::KEEP_ALL_HISTORY_QOS;
+    impl->reader = eprosima::fastrtps::Domain::createSubscriber(impl->participant, *attributes);
+#endif
+    if (!impl->reader) { throw std::runtime_error("Cannot create DDS topic reader"); }
+  }
+  DDSSubscriptionEndpoint::~DDSSubscriptionEndpoint() = default;
+  const void* DDSSubscriptionEndpoint::participant() const { return impl->participant; }
+  bool DDSSubscriptionEndpoint::take(ByteData& data, std::chrono::milliseconds timeout)
+  {
+    const auto end = std::chrono::steady_clock::now() + timeout;
+    do
+    {
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+      eprosima::fastdds::dds::SampleInfo info;
+      if (impl->reader->take_next_sample(&data, &info) == eprosima::fastdds::dds::RETCODE_OK && info.valid_data)
+#else
+      eprosima::fastrtps::SampleInfo_t info;
+      if (impl->reader->takeNextData(&data, &info) && info.sampleKind == native::ALIVE)
+#endif
+      { return true; }
+      if (std::chrono::steady_clock::now() >= end) { break; }
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    } while (std::chrono::steady_clock::now() < end);
+    return false;
+  }
+
 }
