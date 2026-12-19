@@ -56,6 +56,7 @@
 #include <rtm/InPortCorbaCdrConsumer.h>
 #include <rtm/OutPortCorbaCdrConsumer.h>
 #include <rtm/CSPTransport.h>
+#include <rtm/ServiceTransport.h>
 #include <rtm/OutPortCorbaCdrProvider.h>
 #include <rtm/InPortDirectProvider.h>
 #include <rtm/InPortDirectConsumer.h>
@@ -104,6 +105,7 @@ namespace RTM
     PublisherPeriodicInit();
 
     // Providers/Consumer
+    RTC::ServiceTransportInit();
     InPortCSPProviderInit();
     OutPortCSPProviderInit();
     InPortCSPConsumerInit();

@@ -1,0 +1,8 @@
+// CORBA view of example_interfaces/srv/AddTwoInts (int64 inputs and result).
+module ROS2Interop
+{
+  interface AddTwoIntsService
+  {
+    long long add(in long long a, in long long b);
+  };
+};

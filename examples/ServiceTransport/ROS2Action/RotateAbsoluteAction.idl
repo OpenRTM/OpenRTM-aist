@@ -1,0 +1,13 @@
+module ROS2ActionInterop
+{
+  interface RotateCommands
+  {
+    string rotate(in float theta);
+    boolean cancel(in string goal_id);
+  };
+  interface RotateNotifications
+  {
+    void feedback(in string goal_id, in float remaining);
+    void result(in string goal_id, in long status, in float delta);
+  };
+};

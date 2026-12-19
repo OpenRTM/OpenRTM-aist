@@ -1,0 +1,3 @@
+module Minimal {
+  interface EchoService { string echo(in string value); };
+};

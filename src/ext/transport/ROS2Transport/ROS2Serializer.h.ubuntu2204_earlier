@@ -770,7 +770,7 @@ namespace RTC
   {
     addSerializer<DataType, SerializerType>(marshalingtype);
 
-    GlobalFastRTPSMessageInfoList::
+    ROS2DDSMessageInfoList::
             instance().addInfo(marshalingtype,
             new ROS2MessageInfo<MessageType>());
   }

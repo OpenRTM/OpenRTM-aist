@@ -1,0 +1,15 @@
+module ROS2ActionInterop
+{
+  typedef sequence<long> IntSequence;
+  interface FibonacciCommands
+  {
+    string send_goal(in long order);
+    boolean cancel(in string goal_id);
+  };
+  interface FibonacciNotifications
+  {
+    void feedback(in string goal_id, in IntSequence partial_sequence);
+    // ROS 2 GoalStatus: SUCCEEDED=4, CANCELED=5, ABORTED=6, UNKNOWN=0.
+    void result(in string goal_id, in long status, in IntSequence values);
+  };
+};

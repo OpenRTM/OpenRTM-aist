@@ -23,7 +23,11 @@
 #include <coil/Properties.h>
 #include <coil/Factory.h>
 #include <coil/stringutil.h>
+#ifdef OPENRTM_ROS2_FASTDDS
+#include <FastDDS/FastDDSMessageInfo.h>
+#else
 #include <FastRTPS/FastRTPSMessageInfo.h>
+#endif
 
 #include <std_msgs/msg/float32.hpp>
 #include <std_msgs/msg/float64.hpp>
@@ -55,6 +59,14 @@
 
 namespace RTC
 {
+#ifdef OPENRTM_ROS2_FASTDDS
+  using ROS2DDSMessageInfoBase = FastDDSMessageInfoBase;
+  using ROS2DDSMessageInfoList = GlobalFastDDSMessageInfoList;
+#else
+  using ROS2DDSMessageInfoBase = FastRTPSMessageInfoBase;
+  using ROS2DDSMessageInfoList = GlobalFastRTPSMessageInfoList;
+#endif
+
   /*!
    * @if jp
    *
@@ -75,7 +87,7 @@ namespace RTC
    * @endif
    */
   template <class MessageType>
-  class ROS2MessageInfo : public FastRTPSMessageInfoBase
+  class ROS2MessageInfo : public ROS2DDSMessageInfoBase
   {
   public:
     /*!
