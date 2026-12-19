@@ -32,3 +32,17 @@ add_executable(FibonacciActionDemo FibonacciActionDemo.cpp "${CMAKE_CURRENT_BINA
 target_include_directories(FibonacciActionDemo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(FibonacciActionDemo PRIVATE minimal_build Threads::Threads)
 add_dependencies(FibonacciActionDemo ROS2FibonacciActionTransport)
+
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/RotateAbsoluteActionSK.cc" "${CMAKE_CURRENT_BINARY_DIR}/RotateAbsoluteAction.hh"
+  COMMAND "${OMNIIDL}" -bcxx -Wbshortcut "${CMAKE_CURRENT_SOURCE_DIR}/RotateAbsoluteAction.idl"
+  DEPENDS RotateAbsoluteAction.idl WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" VERBATIM)
+add_library(ROS2RotateAbsoluteActionTransport MODULE ROS2RotateAbsoluteActionTransport.cpp "${CMAKE_CURRENT_BINARY_DIR}/RotateAbsoluteActionSK.cc")
+target_include_directories(ROS2RotateAbsoluteActionTransport PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${OPENRTM_SOURCE_DIR}/src/ext/transport")
+target_compile_definitions(ROS2RotateAbsoluteActionTransport PRIVATE OMNI_UNLOADABLE_STUBS)
+target_link_libraries(ROS2RotateAbsoluteActionTransport PRIVATE minimal_build Threads::Threads fastcdr "${ACTION_DDS_LIBRARY}")
+set_target_properties(ROS2RotateAbsoluteActionTransport PROPERTIES PREFIX "")
+
+add_executable(RotateAbsoluteActionDemo RotateAbsoluteActionDemo.cpp "${CMAKE_CURRENT_BINARY_DIR}/RotateAbsoluteActionSK.cc")
+target_include_directories(RotateAbsoluteActionDemo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(RotateAbsoluteActionDemo PRIVATE minimal_build Threads::Threads)
+add_dependencies(RotateAbsoluteActionDemo ROS2RotateAbsoluteActionTransport)

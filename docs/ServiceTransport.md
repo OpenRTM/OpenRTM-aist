@@ -727,3 +727,8 @@ service.provider.status.endpoint: local_status
 [ROS 2 Actionサンプルの構成・設定・実行手順](../examples/ServiceTransport/ROS2Action/README.md)を参照する。
 初期対象はFibonacci Actionであり、Actionクライアントはデータポートと同じDDSバックエンド・参加者を利用し、ROS RMWには依存しない。
 既存のDDSによるサービス通信・データポート通信の構造は変更しない。
+
+
+Action共通処理は[ROS2ActionTransport.h](../src/ext/transport/ROS2Transport/ROS2ActionTransport.h)へ分離した。
+[共通APIと追加手順](../src/ext/transport/ROS2Transport/ROS2ActionTransport.md)に従ってTraitsを実装すると、
+ゴール管理・キャンセル・通知スレッド・停止処理を再利用できる。Fibonacciに加えてRotateAbsoluteのサンプルを用意した。

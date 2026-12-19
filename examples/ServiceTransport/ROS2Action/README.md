@@ -211,7 +211,9 @@ WSL2 Ubuntu 24.04とWindows（MSVC 2022、Fast DDS 3.2.2）でAction単独・デ
 データのQoSはBEST_EFFORT。全件到達・リアルタイム性・実機停止の保証を提供する試験ではない。
 
 別のAction型には、IDL、DDS型名、ゴール・feedback・resultのCDR変換を実装し、2つのファクトリへ登録する。
-Sessionの現在の型変換はFibonacci専用である。
+通信・ゴール管理は[ROS2ActionTransport.h](../../../src/ext/transport/ROS2Transport/ROS2ActionTransport.h)へ共通化した。
+型固有のTraitsと要求Servantのみを各アダプターで実装する。
+[共通APIと新しいActionの追加手順](../../../src/ext/transport/ROS2Transport/ROS2ActionTransport.md)を参照する。
 
 
 2026-12-18の再検証では、FastDDSTransport（DDS 3.0.2）・FastRTPSTransport（DDS 2）ともに上記3件が成功した。
@@ -245,3 +247,30 @@ ASCII名の作業ディレクトリへ移動してから実行する。
 OpenRTM本来のCMakeListsからRTC・FastDDSTransport・ROS2TransportをReleaseビルドし、
 分離したテストCMakeからAction・デモ・テストをビルドする。CTestの3件が成功した。
 ログ・JUnit・集計は`build/cmake-windows-fixed-20261218`に保存する。
+
+
+## RotateAbsoluteサンプル
+
+Fibonacciとは異なる型の例として`turtlesim/action/RotateAbsolute`を追加した。
+`RotateAbsoluteAction.idl`の要求`rotate(float theta)`からROSへ目標角度を送り、
+`RotateNotifications::feedback(id, remaining)`と`result(id, status, delta)`で通知を受ける。
+数値はfloat32であり、角度の単位はラジアンである。
+
+- モジュール：`ROS2RotateAbsoluteActionTransport`
+- 初期化関数：`ROS2RotateAbsoluteActionTransportInit`
+- 生成Providerのキー：`ros2_action:ROS2ActionInterop::RotateCommands`
+- 生成Consumerのキー：`ros2_action:ROS2ActionInterop::RotateNotifications`
+- デモのAction名：`/openrtm_rotate_absolute`
+- デモのペア：`demo_rotation`
+
+```sh
+cmake --build build/action --target RotateAbsoluteActionDemo --parallel 3
+./build/action/RotateAbsoluteActionDemo "$(realpath build/action/ROS2RotateAbsoluteActionTransport.so)"
+```
+
+デモは1.25ラジアンの要求を送り、通知と成功結果を待って切断する。
+別プロセスに同じAction名のサーバーが必要となる。テストではGUIや実機を使わず、
+`openrtm-test/ServiceTransport/Adapters/ROS2Action/test_ros2_rotate.py`のrclpyサーバーを使用する。
+標準RotateAbsolute型を使って通信するが、ロボットやturtlesimの物理挙動を検証するものではない。
+`ROS2RotateAbsoluteInterop`は成功・拒否・NaNの検証・キャンセル・3回の再接続を確認し、
+`ROS2RotateAbsoluteDemo`は動的ロードとデモの終了までを確認する。

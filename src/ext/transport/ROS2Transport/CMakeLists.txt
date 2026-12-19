@@ -38,7 +38,7 @@ endif()
 
 set(target ROS2Transport)
 
-set(srcs ROS2Transport.cpp ROS2Transport.h ROS2MessageInfo.cpp ROS2MessageInfo.h ROS2Serializer.cpp ROS2Serializer.h ROS2ServiceTransport.h)
+set(srcs ROS2Transport.cpp ROS2Transport.h ROS2MessageInfo.cpp ROS2MessageInfo.h ROS2Serializer.cpp ROS2Serializer.h ROS2ServiceTransport.h ROS2ActionTransport.h)
 
 set(INSTALL_ROS2TRANSPORT_LIB_DIR ${INSTALL_RTM_EXT_DIR}/transport)
 set(INSTALL_ROS2TRANSPORT_INCLUDE_DIR ${INSTALL_RTM_INCLUDE_DIR}/rtm/ext)
@@ -164,7 +164,7 @@ endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/install_manifest.txt.in ${PROJECT_BINARY_DIR}/install_manifest.txt @ONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/install_manifest.txt.in ${CMAKE_BINARY_DIR}/install_manifest.txt @ONLY)
 
-install(FILES ROS2MessageInfo.h ROS2Serializer.h ROS2ServiceTransport.h DESTINATION ${INSTALL_ROS2TRANSPORT_INCLUDE_DIR}/ROS2Transport COMPONENT ext)
+install(FILES ROS2MessageInfo.h ROS2Serializer.h ROS2ServiceTransport.h ROS2ActionTransport.h DESTINATION ${INSTALL_ROS2TRANSPORT_INCLUDE_DIR}/ROS2Transport COMPONENT ext)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/ROS2TransportConfig.cmake.in ${PROJECT_BINARY_DIR}/ROS2TransportConfig.cmake @ONLY)
 if(UNIX)
 	install(FILES ${PROJECT_BINARY_DIR}/ROS2TransportConfig.cmake DESTINATION ${INSTALL_ROS2TRANSPORT_CMAKE_DIR} COMPONENT cmakefiles)
