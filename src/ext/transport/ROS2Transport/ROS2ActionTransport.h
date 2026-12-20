@@ -65,6 +65,25 @@ inline UUID newGoalId()
   id[8] = (id[8] & 0x3f) | 0x80;
   return id;
 }
+/*!
+ * @if jp
+ * @brief 型固有のCDR本体を可変長バッファへ書く
+ * @else
+ * @brief Write a CDR payload into a growable buffer.
+ * @endif
+ */
+template<class Write>
+RTC::ByteData payload(Write write)
+{
+  eprosima::fastcdr::FastBuffer buffer;
+  eprosima::fastcdr::Cdr cdr(buffer, eprosima::fastcdr::Cdr::LITTLE_ENDIANNESS, eprosima::fastcdr::CdrVersion::XCDRv1);
+  cdr.serialize_encapsulation(); write(cdr);
+  const auto length = cdr.get_serialized_data_length();
+  if (length > (std::numeric_limits<unsigned long>::max)()) { throw CORBA::MARSHAL(); }
+  RTC::ByteData data;
+  data.writeData(reinterpret_cast<const unsigned char*>(buffer.getBuffer()), static_cast<unsigned long>(length));
+  return data;
+}
 enum class Request { Result, Cancel };
 /*!
  * @if jp
@@ -635,5 +654,449 @@ public:
     state.reset();
   }
 };
+/*!
+ * @if jp
+ * @brief RTC実装へ要求を転送しROSクライアントへ通知する共通Actionサーバー
+ * @else
+ * @brief Common action server forwarding requests to RTC and notifications to ROS clients.
+ * @endif
+ */
+template<class Traits>
+class ServerSession
+{
+  using Interface = typename Traits::Commands;
+  using Result = typename Traits::Result;
+  struct GoalState
+  {
+    UUID uuid{};
+    std::int32_t seconds{0}; std::uint32_t nanos{0};
+    std::int8_t status{1};
+    Result result{};
+    std::vector<RTC::DDSServiceIdentity> waiting;
+  };
+  RTC::DDSServiceEndpoint goals, results, cancellations;
+  RTC::DDSPublicationEndpoint feedback, status;
+  typename Interface::_var_type target;
+  std::mutex mutex;
+  std::map<std::string, GoalState> entries;
+  std::thread worker;
+  std::atomic<bool> running{false};
+  bool commandClaimed{false}, notificationClaimed{false};
+public:
+/*!
+ * @if jp
+ * @brief Actionサービスと通知Writerを共有DDS参加者へ作る
+ * @else
+ * @brief Create action services and notification writers on the shared DDS participant.
+ * @endif
+ */
+  explicit ServerSession(const std::string& name)
+    : goals(true,name+"/_action/send_goal",std::string(Traits::actionType)+"SendGoal_Request_",std::string(Traits::actionType)+"SendGoal_Response_"),
+      results(true,name+"/_action/get_result",std::string(Traits::actionType)+"GetResult_Request_",std::string(Traits::actionType)+"GetResult_Response_"),
+      cancellations(true,name+"/_action/cancel_goal","action_msgs::srv::dds_::CancelGoal_Request_","action_msgs::srv::dds_::CancelGoal_Response_"),
+      feedback("rt"+name+"/_action/feedback",std::string(Traits::actionType)+"FeedbackMessage_"),
+      status("rt"+name+"/_action/status","action_msgs::msg::dds_::GoalStatusArray_",true) {}
+/*!
+ * @if jp
+ * @brief 受信ワーカーを停止する
+ * @else
+ * @brief Stop the reception worker.
+ * @endif
+ */
+  ~ServerSession() { stop(); }
+/*!
+ * @if jp
+ * @brief 要求側・通知側の重複接続を防ぐ
+ * @else
+ * @brief Prevent duplicate command or notification bindings.
+ * @endif
+ */
+  bool claim(bool command)
+  {
+    std::lock_guard<std::mutex> guard(mutex);
+    bool& value=command ? commandClaimed : notificationClaimed;
+    if(value) {return false;} value=true; return true;
+  }
+/*!
+ * @if jp
+ * @brief RTC要求先を保持し受信を開始する
+ * @else
+ * @brief Retain the RTC command target and start reception.
+ * @endif
+ */
+  bool start(typename Interface::_ptr_type object)
+  {
+    if(running.exchange(true)) {return false;}
+    target=Interface::_duplicate(object);
+    try {worker=std::thread([this]{receive();});}
+    catch(...) {running=false;target=Interface::_nil();throw;}
+    return true;
+  }
+/*!
+ * @if jp
+ * @brief 受付を停止し処理中要求とワーカーの終了を待つ
+ * @else
+ * @brief Stop admission and wait for active requests and the worker.
+ * @endif
+ */
+  void stop() noexcept
+  {
+    running=false;
+    if(worker.joinable()) {worker.join();}
+    // Invoke user code without the state mutex: cancellation can reenter notifications.
+    if(!CORBA::is_nil(target))
+    {
+      std::vector<std::string> active;
+      {std::lock_guard<std::mutex> guard(mutex);for(const auto& item:entries) {if(item.second.status<4) {active.push_back(item.first);}}}
+      for(const auto& id:active) {try {Traits::cancel(target.in(),id.c_str());} catch(...) {}}
+    }
+    std::lock_guard<std::mutex> guard(mutex);
+    try
+    {
+      for(auto& item:entries)
+      {
+        auto& goal=item.second;
+        if(goal.status<4)
+        {
+          goal.status=6; goal.result=Result{}; replyResults(goal);
+        }
+      }
+      publishStatus();
+    }
+    catch(...) {}
+    entries.clear(); target=Interface::_nil();
+  }
+/*!
+ * @if jp
+ * @brief RTCから届いたフィードバックを対応ゴールへ送信する
+ * @else
+ * @brief Publish RTC feedback for the corresponding goal.
+ * @endif
+ */
+  void publishFeedback(const std::string& id,const typename Traits::Feedback& value)
+  {
+    std::lock_guard<std::mutex> guard(mutex);
+    auto found=entries.find(id);
+    if(!running || found==entries.end() || found->second.status>=4) {throw CORBA::BAD_INV_ORDER();}
+    auto data=encode(found->second.uuid,[&](auto& cdr){Traits::writeFeedback(cdr,value);});
+    if(!feedback.write(data)) {throw CORBA::COMM_FAILURE();}
+  }
+/*!
+ * @if jp
+ * @brief RTCの最終結果を保存して保留中の結果要求へ返信する
+ * @else
+ * @brief Retain the RTC terminal result and reply to pending result requests.
+ * @endif
+ */
+  void finish(const std::string& id,std::int8_t code,const Result& value)
+  {
+    if(code<4 || code>6) {throw CORBA::BAD_PARAM();}
+    std::lock_guard<std::mutex> guard(mutex);
+    auto found=entries.find(id);
+    if(!running || found==entries.end() || found->second.status>=4) {throw CORBA::BAD_INV_ORDER();}
+    found->second.status=code; found->second.result=value;
+    replyResults(found->second);publishStatus();
+  }
+private:
+/*!
+ * @if jp
+ * @brief ゴール一覧の状態をROSへ送る
+ * @else
+ * @brief Publish goal states to ROS.
+ * @endif
+ */
+  void publishStatus()
+  {
+    auto data=payload([&](auto& cdr){
+      cdr << static_cast<std::uint32_t>(entries.size());
+      for(const auto& item:entries)
+      {
+        const auto& goal=item.second;
+        cdr.serialize_array(goal.uuid.data(),goal.uuid.size());
+        cdr << goal.seconds << goal.nanos << goal.status;
+      }
+    });
+    status.write(data);
+  }
+/*!
+ * @if jp
+ * @brief 結果を要求IDへ対応付けて返す
+ * @else
+ * @brief Reply with a result correlated to its request identity.
+ * @endif
+ */
+  void replyResult(const GoalState& goal,const RTC::DDSServiceIdentity& identity)
+  {
+    auto data=payload([&](auto& cdr){cdr << goal.status;Traits::writeResult(cdr,goal.result);});
+    if(!results.reply(data,identity)) {throw CORBA::COMM_FAILURE();}
+  }
+/*!
+ * @if jp
+ * @brief 保留している結果要求を処理する
+ * @else
+ * @brief Serve pending result requests.
+ * @endif
+ */
+  void replyResults(GoalState& goal)
+  {for(const auto& identity:goal.waiting) {replyResult(goal,identity);} goal.waiting.clear();}
+/*!
+ * @if jp
+ * @brief ゴールを検証してRTCへ受理判断を委譲する
+ * @else
+ * @brief Validate a goal and ask the RTC implementation to accept it.
+ * @endif
+ */
+  void accept(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
+  {
+    Decoder decoded(data);const auto uuid=decoded.uuid();const auto id=goalId(uuid);
+    auto value=Traits::readGoal(decoded.cdr);
+    bool accepted=false;
+    GoalState candidate;candidate.uuid=uuid;
+    {
+      std::lock_guard<std::mutex> guard(mutex);
+      bool busy=false;for(const auto& item:entries) {busy=busy || item.second.status<4;}
+      if(!busy && entries.find(id)==entries.end() && Traits::validGoal(value))
+      {
+        // Bound the cache to 128 completed/current goals.
+        if(entries.size()>=128) {entries.erase(entries.begin());}
+        const auto now=std::chrono::system_clock::now().time_since_epoch();
+        const auto sec=std::chrono::duration_cast<std::chrono::seconds>(now);
+        candidate.seconds=static_cast<std::int32_t>(sec.count());
+        candidate.nanos=static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now-sec).count());
+        entries[id]=candidate;accepted=true;
+      }
+    }
+    if(accepted)
+    {
+      try {accepted=Traits::accept(target.in(),id.c_str(),value);} catch(...) {accepted=false;}
+      std::lock_guard<std::mutex> guard(mutex);
+      if(!accepted) {entries.erase(id);}
+      else {auto& goal=entries.at(id);if(goal.status==1) {goal.status=2;}candidate=goal;publishStatus();}
+    }
+    auto response=payload([&](auto& cdr){cdr << accepted << (accepted?candidate.seconds:0) << (accepted?candidate.nanos:0U);});
+    goals.reply(response,identity);
+  }
+/*!
+ * @if jp
+ * @brief 結果取得要求を完了まで保留する
+ * @else
+ * @brief Defer get-result requests until completion.
+ * @endif
+ */
+  void getResult(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
+  {
+    Decoder decoded(data);const auto id=goalId(decoded.uuid());
+    std::lock_guard<std::mutex> guard(mutex);
+    auto found=entries.find(id);
+    if(found==entries.end()) {GoalState unknown;unknown.status=0;replyResult(unknown,identity);}
+    else if(found->second.status>=4) {replyResult(found->second,identity);}
+    else if(found->second.waiting.size()<128) {found->second.waiting.push_back(identity);}
+  }
+/*!
+ * @if jp
+ * @brief UUIDと時刻の条件で対象を選びRTCへキャンセルを依頼する
+ * @else
+ * @brief Select goals by UUID and timestamp and ask RTC to cancel them.
+ * @endif
+ */
+  void cancelRequest(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
+  {
+    Decoder decoded(data);const auto uuid=decoded.uuid();
+    std::int32_t sec=0;std::uint32_t nanos=0;decoded.cdr >> sec >> nanos;
+    const bool all=uuid==UUID{};const bool timed=sec!=0 || nanos!=0;
+    const auto id=goalId(uuid);
+    std::vector<std::string> selected;
+    std::int8_t code=0;
+    {
+      std::lock_guard<std::mutex> guard(mutex);
+      auto found=entries.find(id);
+      if(!all && !timed) {if(found==entries.end()) {code=2;} else if(found->second.status>=4) {code=3;}}
+      for(const auto& item:entries)
+      {
+        const auto& goal=item.second;
+        const bool before=goal.seconds<sec || (goal.seconds==sec && goal.nanos<=nanos);
+        if(goal.status<4 && ((all && !timed) || (!all && item.first==id) || (timed && before))) {selected.push_back(item.first);}
+      }
+    }
+    std::vector<GoalState> accepted;
+    for(const auto& key:selected)
+    {
+      bool ok=false;try {ok=Traits::cancel(target.in(),key.c_str());} catch(...) {}
+      std::lock_guard<std::mutex> guard(mutex);auto& goal=entries.at(key);
+      if(ok) {if(goal.status<4) {goal.status=3;}accepted.push_back(goal);}
+    }
+    if(!selected.empty() && accepted.empty()) {code=1;}
+    auto response=payload([&](auto& cdr){
+      cdr << code << static_cast<std::uint32_t>(accepted.size());
+      for(const auto& goal:accepted) {cdr.serialize_array(goal.uuid.data(),goal.uuid.size());cdr << goal.seconds << goal.nanos;}
+    });
+    cancellations.reply(response,identity);
+    std::lock_guard<std::mutex> guard(mutex);publishStatus();
+  }
+/*!
+ * @if jp
+ * @brief サービス要求を受信し例外でワーカーが終了しないようにする
+ * @else
+ * @brief Receive service requests while containing per-request exceptions.
+ * @endif
+ */
+  void receive() noexcept
+  {
+    while(running)
+    {
+      try
+      {
+        RTC::ByteData data;RTC::DDSServiceIdentity identity;
+        if(goals.take(data,identity,std::chrono::milliseconds(0))) {accept(data,identity);}
+        if(results.take(data,identity,std::chrono::milliseconds(0))) {getResult(data,identity);}
+        if(cancellations.take(data,identity,std::chrono::milliseconds(0))) {cancelRequest(data,identity);}
+      }
+      catch(const CORBA::Exception& error) {std::cerr<<"Action server: "<<error._name()<<std::endl;}
+      catch(const std::exception& error) {std::cerr<<"Action server: "<<error.what()<<std::endl;}
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+  }
+};
+/*!
+ * @if jp
+ * @brief サーバーの要求側と通知側で状態を共有する
+ * @else
+ * @brief Share server state between command and notification bindings.
+ * @endif
+ */
+template<class Traits>
+std::shared_ptr<ServerSession<Traits>> serverSession(const coil::Properties& properties)
+{
+  const auto endpoint=properties.getProperty("service.endpoint"),pair=properties.getProperty("service.action_pair");
+  if(endpoint.empty() || endpoint.front()!='/' || pair.empty()) {throw CORBA::BAD_PARAM();}
+  static std::mutex mutex;
+  static std::map<std::string,std::weak_ptr<ServerSession<Traits>>> sessions;
+  std::lock_guard<std::mutex> guard(mutex);
+  for(auto it=sessions.begin();it!=sessions.end();) {if(it->second.expired()) {it=sessions.erase(it);} else {++it;}}
+  auto& entry=sessions[pair+"\n"+endpoint];auto state=entry.lock();
+  if(!state) {state=std::make_shared<ServerSession<Traits>>(endpoint);entry=state;}return state;
+}
+/*!
+ * @if jp
+ * @brief RTC通知Servantに共通するサーバー状態を保持する
+ * @else
+ * @brief Retain common server state for typed RTC notification servants.
+ * @endif
+ */
+template<class Traits,class Skeleton>
+class ServerNotificationServant : public Skeleton
+{
+protected:
+  std::shared_ptr<ServerSession<Traits>> state;
+public:
+/*!
+ * @if jp
+ * @brief 共有サーバー状態を保持する
+ * @else
+ * @brief Retain shared server state.
+ * @endif
+ */
+  explicit ServerNotificationServant(std::shared_ptr<ServerSession<Traits>> value):state(std::move(value)) {}
+};
+/*!
+ * @if jp
+ * @brief RTC ConsumerへROS通知用Providerを提供する
+ * @else
+ * @brief Provide a ROS notification servant to the RTC consumer.
+ * @endif
+ */
+template<class Traits>
+class ServerProvider : public RTC::ServiceProviderBase<typename Traits::Servant>
+{
+  std::shared_ptr<ServerSession<Traits>> state;
+public:
+/*!
+ * @if jp
+ * @brief 通知送信を停止する
+ * @else
+ * @brief Stop notification publication.
+ * @endif
+ */
+  ~ServerProvider() override {shutdown();}
+/*!
+ * @if jp
+ * @brief サーバー通知Servantを生成する
+ * @else
+ * @brief Create the server notification servant.
+ * @endif
+ */
+  bool init(const coil::Properties& properties) override
+  {
+    auto value=serverSession<Traits>(properties);if(!value->claim(false)) {return false;}
+    state=std::move(value);this->activateServant(new typename Traits::Servant(state));return true;
+  }
+/*!
+ * @if jp
+ * @brief 受付を止めServantを解放する
+ * @else
+ * @brief Stop reception and release the servant.
+ * @endif
+ */
+  void shutdown() noexcept override
+  {if(state) {state->stop();}RTC::ServiceProviderBase<typename Traits::Servant>::shutdown();state.reset();}
+};
+/*!
+ * @if jp
+ * @brief ROSの要求をRTC Providerへ転送する
+ * @else
+ * @brief Forward ROS commands to the RTC provider.
+ * @endif
+ */
+template<class Traits>
+class ServerConsumer : public RTC::ServiceConsumerBase<typename Traits::Commands>
+{
+  std::shared_ptr<ServerSession<Traits>> state;
+public:
+/*!
+ * @if jp
+ * @brief 要求受付を停止する
+ * @else
+ * @brief Stop request reception.
+ * @endif
+ */
+  ~ServerConsumer() override {shutdown();}
+/*!
+ * @if jp
+ * @brief RTC要求先と共有サーバー状態を取得する
+ * @else
+ * @brief Obtain the RTC command target and shared server state.
+ * @endif
+ */
+  bool init(CORBA::Object_ptr object,const coil::Properties& properties) override
+  {
+    if(!this->bindTarget(object)) {return false;}auto value=serverSession<Traits>(properties);
+    if(!value->claim(true)) {return false;}state=std::move(value);return true;
+  }
+/*!
+ * @if jp
+ * @brief ROS要求受付を開始する
+ * @else
+ * @brief Start receiving ROS commands.
+ * @endif
+ */
+  bool activate() override {return state && state->start(this->target());}
+/*!
+ * @if jp
+ * @brief ROS要求受付と実行中呼び出しを停止する
+ * @else
+ * @brief Stop ROS admission and drain active calls.
+ * @endif
+ */
+  void deactivate() noexcept override {if(state) {state->stop();}}
+/*!
+ * @if jp
+ * @brief 要求先と共有状態を解放する
+ * @else
+ * @brief Release the target and shared state.
+ * @endif
+ */
+  void shutdown() noexcept override {RTC::ServiceConsumerBase<typename Traits::Commands>::shutdown();state.reset();}
+};
+
 }
 #endif

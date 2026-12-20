@@ -732,3 +732,10 @@ service.provider.status.endpoint: local_status
 Action共通処理は[ROS2ActionTransport.h](../src/ext/transport/ROS2Transport/ROS2ActionTransport.h)へ分離した。
 [共通APIと追加手順](../src/ext/transport/ROS2Transport/ROS2ActionTransport.md)に従ってTraitsを実装すると、
 ゴール管理・キャンセル・通知スレッド・停止処理を再利用できる。Fibonacciに加えてRotateAbsoluteのサンプルを用意した。
+
+
+RTCをROS 2 Actionサーバーにする逆方向のアダプターも追加した。
+`service.interface_type=ros2_action_server`で、生成ConsumerがRTC Providerの受理・キャンセル操作を呼び、
+RTC Consumerは生成Providerへフィードバック・結果を渡す。
+共通の`ServerSession`がゴール状態・結果待ち・DDS要求応答・通知を管理する。
+設定とデモは[Actionサンプル](../examples/ServiceTransport/ROS2Action/README.md)を参照する。

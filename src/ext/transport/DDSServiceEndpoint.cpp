@@ -445,4 +445,79 @@ namespace RTC
     return false;
   }
 
+class DDSPublicationEndpoint::Impl
+{
+public:
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+  eprosima::fastdds::dds::DomainParticipant* participant{nullptr};
+  eprosima::fastdds::dds::Publisher* publisher{nullptr};
+  eprosima::fastdds::dds::Topic* topic{nullptr};
+  eprosima::fastdds::dds::DataWriter* writer{nullptr};
+#else
+  eprosima::fastrtps::Participant* participant{nullptr};
+  eprosima::fastrtps::Publisher* writer{nullptr};
+#endif
+/*!
+ * @if jp
+ * @brief 共有参加者を残して送信資源を解放する
+ * @else
+ * @brief Release publication resources while retaining the participant.
+ * @endif
+ */
+  ~Impl()
+  {
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+    if (writer) { publisher->delete_datawriter(writer); }
+    if (publisher) { participant->delete_publisher(publisher); }
+    if (topic) { participant->delete_topic(topic); }
+#else
+    if (writer) { eprosima::fastrtps::Domain::removePublisher(writer); }
+#endif
+  }
+};
+DDSPublicationEndpoint::DDSPublicationEndpoint(const std::string& topic, const std::string& type, bool durable)
+  : impl(new Impl())
+{
+  if (topic.empty() || type.empty()) { throw std::invalid_argument("DDS topic and type are required"); }
+  impl->participant = Backend::instance().getParticipant();
+  if (!impl->participant) { throw std::runtime_error("DDS transport is not initialized"); }
+  registerType(type);
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+  using namespace eprosima::fastdds::dds;
+  static std::mutex topicMutex;
+  {
+    std::lock_guard<std::mutex> guard(topicMutex);
+    impl->topic = impl->participant->find_topic(topic, Duration_t(0, 0));
+    if (!impl->topic) { impl->topic = impl->participant->create_topic(topic, type, TOPIC_QOS_DEFAULT); }
+  }
+  impl->publisher = impl->participant->create_publisher(PUBLISHER_QOS_DEFAULT);
+  if (!impl->topic || !impl->publisher) { throw std::runtime_error("Cannot create DDS topic publisher"); }
+  DataWriterQos qos = DATAWRITER_QOS_DEFAULT;
+  qos.reliability().kind = RELIABLE_RELIABILITY_QOS;
+  qos.history().kind = KEEP_LAST_HISTORY_QOS;
+  qos.history().depth = 10;
+  if (durable) { qos.durability().kind = TRANSIENT_LOCAL_DURABILITY_QOS; }
+  impl->writer = impl->publisher->create_datawriter(impl->topic, qos);
+#else
+  auto attributes = std::unique_ptr<eprosima::fastrtps::PublisherAttributes>(new eprosima::fastrtps::PublisherAttributes());
+  attributes->topic.topicName = topic; attributes->topic.topicDataType = type;
+  attributes->topic.topicKind = native::NO_KEY;
+  attributes->qos.m_reliability.kind = eprosima::fastrtps::RELIABLE_RELIABILITY_QOS;
+  attributes->topic.historyQos.kind = eprosima::fastrtps::KEEP_LAST_HISTORY_QOS;
+  attributes->topic.historyQos.depth = 10;
+  if (durable) { attributes->qos.m_durability.kind = eprosima::fastrtps::TRANSIENT_LOCAL_DURABILITY_QOS; }
+  impl->writer = eprosima::fastrtps::Domain::createPublisher(impl->participant, *attributes);
+#endif
+  if (!impl->writer) { throw std::runtime_error("Cannot create DDS topic writer"); }
+}
+DDSPublicationEndpoint::~DDSPublicationEndpoint() = default;
+bool DDSPublicationEndpoint::write(ByteData& data)
+{
+#ifdef OPENRTM_DDS_SERVICE_FASTDDS3
+  return impl->writer->write(&data) == eprosima::fastdds::dds::RETCODE_OK;
+#else
+  return impl->writer->write(&data);
+#endif
+}
+
 }

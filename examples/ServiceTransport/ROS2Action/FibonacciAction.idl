@@ -12,4 +12,10 @@ module ROS2ActionInterop
     // ROS 2 GoalStatus: SUCCEEDED=4, CANCELED=5, ABORTED=6, UNKNOWN=0.
     void result(in string goal_id, in long status, in IntSequence values);
   };
+  // RTC implements this interface when acting as the Action server.
+  interface FibonacciServerCommands
+  {
+    boolean accept(in string goal_id, in long order);
+    boolean cancel(in string goal_id);
+  };
 };

@@ -46,3 +46,14 @@ add_executable(RotateAbsoluteActionDemo RotateAbsoluteActionDemo.cpp "${CMAKE_CU
 target_include_directories(RotateAbsoluteActionDemo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(RotateAbsoluteActionDemo PRIVATE minimal_build Threads::Threads)
 add_dependencies(RotateAbsoluteActionDemo ROS2RotateAbsoluteActionTransport)
+
+add_library(ROS2FibonacciActionServerTransport MODULE ROS2FibonacciActionServerTransport.cpp "${CMAKE_CURRENT_BINARY_DIR}/FibonacciActionSK.cc")
+target_include_directories(ROS2FibonacciActionServerTransport PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${OPENRTM_SOURCE_DIR}/src/ext/transport")
+target_compile_definitions(ROS2FibonacciActionServerTransport PRIVATE OMNI_UNLOADABLE_STUBS)
+target_link_libraries(ROS2FibonacciActionServerTransport PRIVATE minimal_build Threads::Threads fastcdr "${ACTION_DDS_LIBRARY}")
+set_target_properties(ROS2FibonacciActionServerTransport PROPERTIES PREFIX "")
+
+add_executable(FibonacciActionServerDemo FibonacciActionServerDemo.cpp "${CMAKE_CURRENT_BINARY_DIR}/FibonacciActionSK.cc")
+target_include_directories(FibonacciActionServerDemo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(FibonacciActionServerDemo PRIVATE minimal_build Threads::Threads)
+add_dependencies(FibonacciActionServerDemo ROS2FibonacciActionServerTransport)

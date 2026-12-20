@@ -162,5 +162,46 @@ namespace RTC
     std::unique_ptr<Impl> impl;
   };
 
+/*!
+ * @if jp
+ * @brief 共有DDS参加者でCDRトピックを送信する
+ * @else
+ * @brief Publish raw CDR topics on the shared DDS participant.
+ * @endif
+ */
+class DDSPublicationEndpoint
+{
+public:
+/*!
+ * @if jp
+ * @brief 送信端点を作る。statusには永続性を指定する
+ * @else
+ * @brief Create a publisher; enable durability for status topics.
+ * @endif
+ */
+  DDS_SERVICE_API DDSPublicationEndpoint(const std::string& topic, const std::string& type, bool durable = false);
+/*!
+ * @if jp
+ * @brief 自分の送信端点だけを破棄する
+ * @else
+ * @brief Destroy only the owned publication endpoint.
+ * @endif
+ */
+  DDS_SERVICE_API ~DDSPublicationEndpoint();
+/*!
+ * @if jp
+ * @brief CDRを送信する
+ * @else
+ * @brief Publish a CDR sample.
+ * @endif
+ */
+  DDS_SERVICE_API bool write(ByteData& data);
+  DDSPublicationEndpoint(const DDSPublicationEndpoint&) = delete;
+  DDSPublicationEndpoint& operator=(const DDSPublicationEndpoint&) = delete;
+private:
+  class Impl;
+  std::unique_ptr<Impl> impl;
+};
+
 }
 #endif

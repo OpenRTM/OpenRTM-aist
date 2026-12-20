@@ -274,3 +274,42 @@ cmake --build build/action --target RotateAbsoluteActionDemo --parallel 3
 標準RotateAbsolute型を使って通信するが、ロボットやturtlesimの物理挙動を検証するものではない。
 `ROS2RotateAbsoluteInterop`は成功・拒否・NaNの検証・キャンセル・3回の再接続を確認し、
 `ROS2RotateAbsoluteDemo`は動的ロードとデモの終了までを確認する。
+
+
+## RTCサーバー・ROS 2クライアント構成
+
+`ROS2FibonacciActionServerTransport`と`FibonacciActionServerDemo`を追加した。
+従来の`ROS2FibonacciActionTransport`はRTCクライアント用であり、その動作とキーは変更しない。
+
+| RTC登録 | インターフェース | 生成するアダプター |
+| --- | --- | --- |
+| Provider | `ROS2ActionInterop::FibonacciServerCommands` | 生成Consumerがaccept・cancelを呼ぶ |
+| Consumer | `ROS2ActionInterop::FibonacciNotifications` | 生成Providerのfeedback・resultを呼ぶ |
+
+- `service.interface_type=ros2_action_server`
+- `service.endpoint=/openrtm_fibonacci`
+- `service.action_pair=demo_action`
+- 初期化関数：`ROS2FibonacciActionServerTransportInit`
+- Providerキー：`ros2_action_server:ROS2ActionInterop::FibonacciNotifications`
+- Consumerキー：`ros2_action_server:ROS2ActionInterop::FibonacciServerCommands`
+
+```sh
+cmake --build build/action --target FibonacciActionServerDemo --parallel 3
+./build/action/FibonacciActionServerDemo "$(realpath build/action/ROS2FibonacciActionServerTransport.so)"
+```
+
+別端末で同じROS_DOMAIN_IDを使い、次を実行する。
+
+```sh
+ros2 action send_goal /openrtm_fibonacci action_tutorials_interfaces/action/Fibonacci "{order: 8}" --feedback
+```
+
+デモ標準入力へ`quit`を渡すと終了する。`FibonacciActionServer.h`の非同期実装はacceptで計算を開始し、
+生成Provider経由で通知する。cancelは停止フラグを立て、ワーカーが状態5の結果を返す。
+サンプルでは受理拒否の例としてorder=7、中止の例としてorder=6を予約する。通常計算の例にはorder=8を使う。
+ゴール範囲は1～46とし、整数オーバーフローを防ぐ。
+
+`ROS2ActionServerDemo`は独立したrclpy ActionClientからデモを検証する。
+`ROS2TransportActionServerCoexistence`は同じRTCプロセスでデータ通信を続けながら、
+要求・通知・キャンセル・実行中切断・再接続を10回繰り返す。
+共通クラスとTraitsの詳細は[Action共通API](../../../src/ext/transport/ROS2Transport/ROS2ActionTransport.md)を参照する。

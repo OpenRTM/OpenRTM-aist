@@ -81,3 +81,65 @@ ROSの生成型から変換コードを自動生成する機能ではない。
 切断時は新規受付を止め、実行中ゴールのキャンセルを要求し、受信・通知ワーカーを終了して自分の端点のみを破棄する。
 DDS参加者とデータポートの通信は維持する。切断時のキャンセルは応答待ちをしないため、サーバー側の停止確認には明示的なcancelと結果通知を使う。
 RTC通知ハンドラーから同じポートを停止・切断してはならない。通知実装が戻らない場合は切断もその終了を待つ。
+
+
+## RTCをActionサーバーにする場合
+
+`ServerSession<Traits>`、`ServerProvider<Traits>`、`ServerConsumer<Traits>`を使用する。
+RTC側のインターフェースの向きはクライアント構成と逆になる。
+
+```mermaid
+sequenceDiagram
+  participant ROS as ROS 2 ActionClient
+  participant SC as 生成ServerConsumer
+  participant RTC as RTC Provider
+  participant RC as RTC Consumer
+  participant SP as 生成ServerProvider
+  ROS->>SC: send_goal(UUID, goal)
+  SC->>RTC: accept(UUID, goal)
+  RTC-->>SC: 受理・拒否
+  SC-->>ROS: 受理応答
+  RC->>SP: feedback(UUID, value)
+  SP-->>ROS: feedback topic
+  ROS->>SC: get_result(UUID)
+  Note over SC: 結果が出るまで応答を保留
+  RC->>SP: result(UUID, status, value)
+  SP-->>ROS: get_result応答
+  ROS->>SC: cancel_goal(UUID)
+  SC->>RTC: cancel(UUID)
+  SC-->>ROS: キャンセル受付応答
+```
+
+サーバーTraitsは次を定義する。
+
+| メンバー | 契約 |
+| --- | --- |
+| `Goal`, `Feedback`, `Result` | ゴール・通知・結果の型。結果は既定構築可能であること |
+| `Commands` | RTCが実装する要求インターフェース |
+| `Servant` | RTC Consumerが呼ぶ通知Servant |
+| `actionType` | 標準ROS DDS Action型の接頭辞 |
+| `readGoal(Cdr&)`, `validGoal(goal)` | ゴールの復号と検証 |
+| `accept(target, id, goal)` | RTCに受理判断を依頼してboolを返す |
+| `cancel(target, id)` | RTCに停止を依頼して受付可否をboolで返す |
+| `writeFeedback(Cdr&, value)`, `writeResult(Cdr&, value)` | 型固有部分だけをCDRへ書く |
+
+通知Servantは`ServerNotificationServant<Traits, Skeleton>`を継承し、
+`state->publishFeedback(id, value)`または`state->finish(id, status, value)`へ渡す。
+終了状態は成功4・キャンセル5・中止6のみを受け付ける。
+
+受付・キャンセルのRTC操作は受信ワーカー上で呼ぶため、長時間の計算は別ワーカーへ委譲して直ちに戻る。
+同じコネクタをその操作内から切断しない。受理応答をfalseにする場合は計算を開始しない。
+`cancel`のtrueは停止依頼の受付であり、RTC側は計算停止後に状態5の結果を返す。
+Actionの実処理と安全な停止はRTC実装の責任である。
+
+共通処理はsend_goal・get_result・cancel_goal、UUID・時刻によるキャンセル対象選択、
+フィードバック、TRANSIENT_LOCALのGoalStatusArray、結果待ち応答の保留を提供する。
+1ペアにつき実行中ゴールは1件とし、結果は最大128件の有界キャッシュに保持する。永続化や期限保証はない。
+保持されていないUUIDの結果はUNKNOWN=0となる。1ゴールの保留中結果要求も最大128件とする。
+切断時はRTCへキャンセルを依頼し、保留中の結果要求へABORTED=6と既定値の結果を返して端点を解放する。
+切断時のネットワーク切断・相手停止による応答喪失を補償する機能はない。
+アプリケーションの計算ワーカーも停止・joinし、古いUUIDの通知を新しい接続へ送らない。
+DDS参加者はデータポートと共有し、その通信は切断しない。
+
+実装例は`examples/ServiceTransport/ROS2Action/ROS2FibonacciActionServerTransport.cpp`、
+RTC実装例は同ディレクトリの`FibonacciActionServer.h`を参照する。
