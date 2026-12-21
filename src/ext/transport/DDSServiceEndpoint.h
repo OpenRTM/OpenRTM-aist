@@ -1,3 +1,11 @@
+/*!
+ * @file DDSServiceEndpoint.h
+ * @if jp
+ * @brief 共有DDS参加者の要求・応答とCDRトピック端点
+ * @else
+ * @brief Request/reply and raw CDR topic endpoints on the shared DDS participant.
+ * @endif
+ */
 #ifndef RTC_DDS_SERVICE_ENDPOINT_H
 #define RTC_DDS_SERVICE_ENDPOINT_H
 #include <rtm/ByteData.h>
@@ -18,6 +26,13 @@
 namespace RTC
 {
   class Manager;
+  /*!
+   * @if jp
+   * @brief DDSの要求と応答を照合する識別子
+   * @else
+   * @brief Identity correlating DDS requests and replies.
+   * @endif
+   */
   struct DDSServiceIdentity
   {
     std::array<std::uint8_t, 16> guid{};
@@ -31,6 +46,13 @@ namespace RTC
      */
     bool operator==(const DDSServiceIdentity& rhs) const { return guid == rhs.guid && sequence == rhs.sequence; }
   };
+  /*!
+   * @if jp
+   * @brief 共有DDS参加者を使用する要求・応答端点
+   * @else
+   * @brief Request/reply endpoint using the shared DDS participant.
+   * @endif
+   */
   class DDSServiceEndpoint
   {
   public:
@@ -107,7 +129,21 @@ namespace RTC
      * @endif
      */
     DDS_SERVICE_API const void* participant() const;
+    /*!
+     * @if jp
+     * @brief 端点資源のコピー構築を禁止する
+     * @else
+     * @brief Prevent copy construction of endpoint resources.
+     * @endif
+     */
     DDSServiceEndpoint(const DDSServiceEndpoint&) = delete;
+    /*!
+     * @if jp
+     * @brief 端点資源のコピー代入を禁止する
+     * @else
+     * @brief Prevent copy assignment of endpoint resources.
+     * @endif
+     */
     DDSServiceEndpoint& operator=(const DDSServiceEndpoint&) = delete;
   private:
     class Impl;
@@ -155,7 +191,21 @@ namespace RTC
      * @endif
      */
     DDS_SERVICE_API const void* participant() const;
+    /*!
+     * @if jp
+     * @brief 端点資源のコピー構築を禁止する
+     * @else
+     * @brief Prevent copy construction of endpoint resources.
+     * @endif
+     */
     DDSSubscriptionEndpoint(const DDSSubscriptionEndpoint&) = delete;
+    /*!
+     * @if jp
+     * @brief 端点資源のコピー代入を禁止する
+     * @else
+     * @brief Prevent copy assignment of endpoint resources.
+     * @endif
+     */
     DDSSubscriptionEndpoint& operator=(const DDSSubscriptionEndpoint&) = delete;
   private:
     class Impl;
@@ -172,31 +222,45 @@ namespace RTC
 class DDSPublicationEndpoint
 {
 public:
-/*!
- * @if jp
- * @brief 送信端点を作る。statusには永続性を指定する
- * @else
- * @brief Create a publisher; enable durability for status topics.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 送信端点を作る。statusには永続性を指定する
+   * @else
+   * @brief Create a publisher; enable durability for status topics.
+   * @endif
+   */
   DDS_SERVICE_API DDSPublicationEndpoint(const std::string& topic, const std::string& type, bool durable = false);
-/*!
- * @if jp
- * @brief 自分の送信端点だけを破棄する
- * @else
- * @brief Destroy only the owned publication endpoint.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 自分の送信端点だけを破棄する
+   * @else
+   * @brief Destroy only the owned publication endpoint.
+   * @endif
+   */
   DDS_SERVICE_API ~DDSPublicationEndpoint();
-/*!
- * @if jp
- * @brief CDRを送信する
- * @else
- * @brief Publish a CDR sample.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief CDRを送信する
+   * @else
+   * @brief Publish a CDR sample.
+   * @endif
+   */
   DDS_SERVICE_API bool write(ByteData& data);
+  /*!
+   * @if jp
+   * @brief 端点資源のコピー構築を禁止する
+   * @else
+   * @brief Prevent copy construction of endpoint resources.
+   * @endif
+   */
   DDSPublicationEndpoint(const DDSPublicationEndpoint&) = delete;
+  /*!
+   * @if jp
+   * @brief 端点資源のコピー代入を禁止する
+   * @else
+   * @brief Prevent copy assignment of endpoint resources.
+   * @endif
+   */
   DDSPublicationEndpoint& operator=(const DDSPublicationEndpoint&) = delete;
 private:
   class Impl;

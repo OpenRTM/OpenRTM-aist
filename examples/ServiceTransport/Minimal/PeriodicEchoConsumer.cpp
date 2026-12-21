@@ -1,3 +1,11 @@
+/*!
+ * @file PeriodicEchoConsumer.cpp
+ * @if jp
+ * @brief 周期スレッドからRTCを呼び出す生成Consumerのサンプル
+ * @else
+ * @brief Sample generated consumer invoking RTC from a periodic thread.
+ * @endif
+ */
 #include <rtm/ServiceTransportSupport.h>
 #include "MinimalEcho.hh"
 #include <chrono>
@@ -6,6 +14,13 @@
 #include <mutex>
 #include <thread>
 namespace {
+/*!
+ * @if jp
+ * @brief RTC Providerを呼び出す生成Consumer
+ * @else
+ * @brief Generated consumer invoking an RTC provider.
+ * @endif
+ */
 class Consumer : public RTC::ServiceConsumerBase<Minimal::EchoService> {
   std::chrono::milliseconds interval{500};
   std::mutex mutex;

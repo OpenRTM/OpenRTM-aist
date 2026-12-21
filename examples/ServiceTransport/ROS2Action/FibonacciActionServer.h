@@ -1,3 +1,11 @@
+/*!
+ * @file FibonacciActionServer.h
+ * @if jp
+ * @brief Fibonacciを非同期実行するRTCサーバー実装例
+ * @else
+ * @brief Sample asynchronous RTC Fibonacci action server.
+ * @endif
+ */
 #ifndef OPENRTM_FIBONACCI_ACTION_SERVER_H
 #define OPENRTM_FIBONACCI_ACTION_SERVER_H
 #include <rtm/CorbaConsumer.h>
@@ -22,21 +30,21 @@ class FibonacciActionServer : public POA_ROS2ActionInterop::FibonacciServerComma
 public:
   RTC::CorbaConsumer<ROS2ActionInterop::FibonacciNotifications> notifications;
   std::atomic<unsigned> accepted{0},completed{0},errors{0};
-/*!
- * @if jp
- * @brief 実行中の計算を停止する
- * @else
- * @brief Stop an active computation.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 実行中の計算を停止する
+   * @else
+   * @brief Stop an active computation.
+   * @endif
+   */
   ~FibonacciActionServer() override {stop();}
-/*!
- * @if jp
- * @brief 有効なゴールを受理してワーカーで計算を開始する
- * @else
- * @brief Accept a valid goal and start computation on a worker.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 有効なゴールを受理してワーカーで計算を開始する
+   * @else
+   * @brief Accept a valid goal and start computation on a worker.
+   * @endif
+   */
   CORBA::Boolean accept(const char* id,CORBA::Long order) override
   {
     if(order<1 || order>46 || order==7) {return false;}
@@ -65,22 +73,22 @@ public:
     });
     return true;
   }
-/*!
- * @if jp
- * @brief 一致するゴールの計算停止を要求する
- * @else
- * @brief Request computation cancellation for a matching goal.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 一致するゴールの計算停止を要求する
+   * @else
+   * @brief Request computation cancellation for a matching goal.
+   * @endif
+   */
   CORBA::Boolean cancel(const char* id) override
   {std::lock_guard<std::mutex> guard(mutex);if(active!=id) {return false;}canceled=true;return true;}
-/*!
- * @if jp
- * @brief ワーカーを停止して終了を待つ
- * @else
- * @brief Stop and join the worker.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief ワーカーを停止して終了を待つ
+   * @else
+   * @brief Stop and join the worker.
+   * @endif
+   */
   void stop()
   {std::lock_guard<std::mutex> guard(mutex);canceled=true;if(worker.joinable()) {worker.join();}active.clear();}
 };

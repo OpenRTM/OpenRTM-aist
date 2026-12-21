@@ -1,8 +1,30 @@
+/*!
+ * @file AddTwoInts.idl
+ * @if jp
+ * @brief 64ビット整数加算サービスのCORBAインターフェース
+ * @else
+ * @brief CORBA interface for the signed 64-bit addition service.
+ * @endif
+ */
 // CORBA view of example_interfaces/srv/AddTwoInts (int64 inputs and result).
 module ROS2Interop
 {
+  /*!
+   * @if jp
+   * @brief 2つの64ビット整数を加算するサービス
+   * @else
+   * @brief Service adding two signed 64-bit integers.
+   * @endif
+   */
   interface AddTwoIntsService
   {
+    /*!
+     * @if jp
+     * @brief 2つの整数を加算して和を返す
+     * @else
+     * @brief Add two integers and return their sum.
+     * @endif
+     */
     long long add(in long long a, in long long b);
   };
 };

@@ -1,3 +1,11 @@
+/*!
+ * @file ROS2StandardServiceTransport.cpp
+ * @if jp
+ * @brief SetBool・TriggerサービスのRTC・ROS 2間アダプター
+ * @else
+ * @brief RTC-to-ROS 2 adapters for SetBool and Trigger services.
+ * @endif
+ */
 #include <ROS2Transport/ROS2ServiceTransport.h>
 #include <fastcdr/Cdr.h>
 #include <fastcdr/FastBuffer.h>
@@ -47,6 +55,13 @@ ROS2Interop::StatusResponse* response(const RTC::ByteData& data)
  */
 RTC::ByteData encodeResponse(const ROS2Interop::StatusResponse& value)
 { return encode([&](auto& cdr) { cdr << bool(value.success) << std::string(value.message.in()); }); }
+/*!
+ * @if jp
+ * @brief RTCの真偽値設定要求をROSサービスへ転送する
+ * @else
+ * @brief Forward RTC boolean-setting requests to the ROS service.
+ * @endif
+ */
 class SetBoolServant : public POA_ROS2Interop::SetBoolService
 {
 public:
@@ -70,6 +85,13 @@ ROS2Interop::StatusResponse* set(CORBA::Boolean value) override
 private:
   std::shared_ptr<ROS2Service::ClientState> state;
 };
+/*!
+ * @if jp
+ * @brief SetBoolサービスの型と要求・応答の変換を定義する
+ * @else
+ * @brief Define SetBool service types and request/reply conversions.
+ * @endif
+ */
 struct SetBoolTraits
 {
   using Interface = ROS2Interop::SetBoolService;
@@ -93,6 +115,13 @@ static RTC::ByteData invoke(const Reference& reference, const RTC::ByteData& dat
       return encodeResponse(result.in());
   }
 };
+/*!
+ * @if jp
+ * @brief RTCのトリガー要求をROSサービスへ転送する
+ * @else
+ * @brief Forward RTC trigger requests to the ROS service.
+ * @endif
+ */
 class TriggerServant : public POA_ROS2Interop::TriggerService
 {
 public:
@@ -116,6 +145,13 @@ ROS2Interop::StatusResponse* trigger() override
 private:
   std::shared_ptr<ROS2Service::ClientState> state;
 };
+/*!
+ * @if jp
+ * @brief Triggerサービスの型と要求・応答の変換を定義する
+ * @else
+ * @brief Define Trigger service types and request/reply conversions.
+ * @endif
+ */
 struct TriggerTraits
 {
   using Interface = ROS2Interop::TriggerService;

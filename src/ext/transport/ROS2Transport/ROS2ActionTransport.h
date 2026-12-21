@@ -33,8 +33,22 @@
 #include <thread>
 #include <vector>
 
+/*!
+ * @if jp
+ * @brief ROS 2 Actionの型非依存通信処理を提供する名前空間
+ * @else
+ * @brief Namespace providing type-independent ROS 2 action transport support.
+ * @endif
+ */
 namespace ROS2Action
 {
+/*!
+ * @if jp
+ * @brief ROS 2ゴールの128ビット識別子
+ * @else
+ * @brief 128-bit identifier of a ROS 2 goal.
+ * @endif
+ */
 using UUID = std::array<std::uint8_t, 16>;
 /*!
  * @if jp
@@ -84,6 +98,13 @@ RTC::ByteData payload(Write write)
   data.writeData(reinterpret_cast<const unsigned char*>(buffer.getBuffer()), static_cast<unsigned long>(length));
   return data;
 }
+/*!
+ * @if jp
+ * @brief Action型に依存しないサービス要求の種類
+ * @else
+ * @brief Kinds of action-type-independent service requests.
+ * @endif
+ */
 enum class Request { Result, Cancel };
 /*!
  * @if jp
@@ -163,6 +184,13 @@ struct Decoder
 template<class Traits>
 class Session
 {
+  /*!
+   * @if jp
+   * @brief 要求IDと進行状態を保持するクライアント側ゴール
+   * @else
+   * @brief Client goal retaining request identity and progress state.
+   * @endif
+   */
   struct Pending
   {
     UUID uuid{};
@@ -551,6 +579,13 @@ protected:
     { std::cerr << "Action cancel: " << error.what() << std::endl; throw CORBA::COMM_FAILURE(); }
   }
 };
+/*!
+ * @if jp
+ * @brief RTC ConsumerへAction要求用Servantを提供する生成Provider
+ * @else
+ * @brief Generated provider exposing an action command servant to an RTC consumer.
+ * @endif
+ */
 template<class Traits>
 class Provider : public RTC::ServiceProviderBase<typename Traits::Servant>
 {
@@ -597,6 +632,13 @@ public:
     state.reset();
   }
 };
+/*!
+ * @if jp
+ * @brief Action通知をRTC Providerへ渡す生成Consumer
+ * @else
+ * @brief Generated consumer forwarding action notifications to an RTC provider.
+ * @endif
+ */
 template<class Traits>
 class Consumer : public RTC::ServiceConsumerBase<typename Traits::Notifications>
 {
@@ -666,6 +708,13 @@ class ServerSession
 {
   using Interface = typename Traits::Commands;
   using Result = typename Traits::Result;
+  /*!
+   * @if jp
+   * @brief 受理時刻・状態・結果待ち要求を保持するサーバー側ゴール
+   * @else
+   * @brief Server goal retaining acceptance time, state, and pending result requests.
+   * @endif
+   */
   struct GoalState
   {
     UUID uuid{};
@@ -683,47 +732,47 @@ class ServerSession
   std::atomic<bool> running{false};
   bool commandClaimed{false}, notificationClaimed{false};
 public:
-/*!
- * @if jp
- * @brief Actionサービスと通知Writerを共有DDS参加者へ作る
- * @else
- * @brief Create action services and notification writers on the shared DDS participant.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief Actionサービスと通知Writerを共有DDS参加者へ作る
+   * @else
+   * @brief Create action services and notification writers on the shared DDS participant.
+   * @endif
+   */
   explicit ServerSession(const std::string& name)
     : goals(true,name+"/_action/send_goal",std::string(Traits::actionType)+"SendGoal_Request_",std::string(Traits::actionType)+"SendGoal_Response_"),
       results(true,name+"/_action/get_result",std::string(Traits::actionType)+"GetResult_Request_",std::string(Traits::actionType)+"GetResult_Response_"),
       cancellations(true,name+"/_action/cancel_goal","action_msgs::srv::dds_::CancelGoal_Request_","action_msgs::srv::dds_::CancelGoal_Response_"),
       feedback("rt"+name+"/_action/feedback",std::string(Traits::actionType)+"FeedbackMessage_"),
       status("rt"+name+"/_action/status","action_msgs::msg::dds_::GoalStatusArray_",true) {}
-/*!
- * @if jp
- * @brief 受信ワーカーを停止する
- * @else
- * @brief Stop the reception worker.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 受信ワーカーを停止する
+   * @else
+   * @brief Stop the reception worker.
+   * @endif
+   */
   ~ServerSession() { stop(); }
-/*!
- * @if jp
- * @brief 要求側・通知側の重複接続を防ぐ
- * @else
- * @brief Prevent duplicate command or notification bindings.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 要求側・通知側の重複接続を防ぐ
+   * @else
+   * @brief Prevent duplicate command or notification bindings.
+   * @endif
+   */
   bool claim(bool command)
   {
     std::lock_guard<std::mutex> guard(mutex);
     bool& value=command ? commandClaimed : notificationClaimed;
     if(value) {return false;} value=true; return true;
   }
-/*!
- * @if jp
- * @brief RTC要求先を保持し受信を開始する
- * @else
- * @brief Retain the RTC command target and start reception.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief RTC要求先を保持し受信を開始する
+   * @else
+   * @brief Retain the RTC command target and start reception.
+   * @endif
+   */
   bool start(typename Interface::_ptr_type object)
   {
     if(running.exchange(true)) {return false;}
@@ -732,13 +781,13 @@ public:
     catch(...) {running=false;target=Interface::_nil();throw;}
     return true;
   }
-/*!
- * @if jp
- * @brief 受付を停止し処理中要求とワーカーの終了を待つ
- * @else
- * @brief Stop admission and wait for active requests and the worker.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 受付を停止し処理中要求とワーカーの終了を待つ
+   * @else
+   * @brief Stop admission and wait for active requests and the worker.
+   * @endif
+   */
   void stop() noexcept
   {
     running=false;
@@ -766,13 +815,13 @@ public:
     catch(...) {}
     entries.clear(); target=Interface::_nil();
   }
-/*!
- * @if jp
- * @brief RTCから届いたフィードバックを対応ゴールへ送信する
- * @else
- * @brief Publish RTC feedback for the corresponding goal.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief RTCから届いたフィードバックを対応ゴールへ送信する
+   * @else
+   * @brief Publish RTC feedback for the corresponding goal.
+   * @endif
+   */
   void publishFeedback(const std::string& id,const typename Traits::Feedback& value)
   {
     std::lock_guard<std::mutex> guard(mutex);
@@ -781,13 +830,13 @@ public:
     auto data=encode(found->second.uuid,[&](auto& cdr){Traits::writeFeedback(cdr,value);});
     if(!feedback.write(data)) {throw CORBA::COMM_FAILURE();}
   }
-/*!
- * @if jp
- * @brief RTCの最終結果を保存して保留中の結果要求へ返信する
- * @else
- * @brief Retain the RTC terminal result and reply to pending result requests.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief RTCの最終結果を保存して保留中の結果要求へ返信する
+   * @else
+   * @brief Retain the RTC terminal result and reply to pending result requests.
+   * @endif
+   */
   void finish(const std::string& id,std::int8_t code,const Result& value)
   {
     if(code<4 || code>6) {throw CORBA::BAD_PARAM();}
@@ -798,13 +847,13 @@ public:
     replyResults(found->second);publishStatus();
   }
 private:
-/*!
- * @if jp
- * @brief ゴール一覧の状態をROSへ送る
- * @else
- * @brief Publish goal states to ROS.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief ゴール一覧の状態をROSへ送る
+   * @else
+   * @brief Publish goal states to ROS.
+   * @endif
+   */
   void publishStatus()
   {
     auto data=payload([&](auto& cdr){
@@ -818,34 +867,34 @@ private:
     });
     status.write(data);
   }
-/*!
- * @if jp
- * @brief 結果を要求IDへ対応付けて返す
- * @else
- * @brief Reply with a result correlated to its request identity.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 結果を要求IDへ対応付けて返す
+   * @else
+   * @brief Reply with a result correlated to its request identity.
+   * @endif
+   */
   void replyResult(const GoalState& goal,const RTC::DDSServiceIdentity& identity)
   {
     auto data=payload([&](auto& cdr){cdr << goal.status;Traits::writeResult(cdr,goal.result);});
     if(!results.reply(data,identity)) {throw CORBA::COMM_FAILURE();}
   }
-/*!
- * @if jp
- * @brief 保留している結果要求を処理する
- * @else
- * @brief Serve pending result requests.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 保留している結果要求を処理する
+   * @else
+   * @brief Serve pending result requests.
+   * @endif
+   */
   void replyResults(GoalState& goal)
   {for(const auto& identity:goal.waiting) {replyResult(goal,identity);} goal.waiting.clear();}
-/*!
- * @if jp
- * @brief ゴールを検証してRTCへ受理判断を委譲する
- * @else
- * @brief Validate a goal and ask the RTC implementation to accept it.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief ゴールを検証してRTCへ受理判断を委譲する
+   * @else
+   * @brief Validate a goal and ask the RTC implementation to accept it.
+   * @endif
+   */
   void accept(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
   {
     Decoder decoded(data);const auto uuid=decoded.uuid();const auto id=goalId(uuid);
@@ -876,13 +925,13 @@ private:
     auto response=payload([&](auto& cdr){cdr << accepted << (accepted?candidate.seconds:0) << (accepted?candidate.nanos:0U);});
     goals.reply(response,identity);
   }
-/*!
- * @if jp
- * @brief 結果取得要求を完了まで保留する
- * @else
- * @brief Defer get-result requests until completion.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 結果取得要求を完了まで保留する
+   * @else
+   * @brief Defer get-result requests until completion.
+   * @endif
+   */
   void getResult(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
   {
     Decoder decoded(data);const auto id=goalId(decoded.uuid());
@@ -892,13 +941,13 @@ private:
     else if(found->second.status>=4) {replyResult(found->second,identity);}
     else if(found->second.waiting.size()<128) {found->second.waiting.push_back(identity);}
   }
-/*!
- * @if jp
- * @brief UUIDと時刻の条件で対象を選びRTCへキャンセルを依頼する
- * @else
- * @brief Select goals by UUID and timestamp and ask RTC to cancel them.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief UUIDと時刻の条件で対象を選びRTCへキャンセルを依頼する
+   * @else
+   * @brief Select goals by UUID and timestamp and ask RTC to cancel them.
+   * @endif
+   */
   void cancelRequest(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
   {
     Decoder decoded(data);const auto uuid=decoded.uuid();
@@ -933,13 +982,13 @@ private:
     cancellations.reply(response,identity);
     std::lock_guard<std::mutex> guard(mutex);publishStatus();
   }
-/*!
- * @if jp
- * @brief サービス要求を受信し例外でワーカーが終了しないようにする
- * @else
- * @brief Receive service requests while containing per-request exceptions.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief サービス要求を受信し例外でワーカーが終了しないようにする
+   * @else
+   * @brief Receive service requests while containing per-request exceptions.
+   * @endif
+   */
   void receive() noexcept
   {
     while(running)
@@ -989,13 +1038,13 @@ class ServerNotificationServant : public Skeleton
 protected:
   std::shared_ptr<ServerSession<Traits>> state;
 public:
-/*!
- * @if jp
- * @brief 共有サーバー状態を保持する
- * @else
- * @brief Retain shared server state.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 共有サーバー状態を保持する
+   * @else
+   * @brief Retain shared server state.
+   * @endif
+   */
   explicit ServerNotificationServant(std::shared_ptr<ServerSession<Traits>> value):state(std::move(value)) {}
 };
 /*!
@@ -1010,33 +1059,33 @@ class ServerProvider : public RTC::ServiceProviderBase<typename Traits::Servant>
 {
   std::shared_ptr<ServerSession<Traits>> state;
 public:
-/*!
- * @if jp
- * @brief 通知送信を停止する
- * @else
- * @brief Stop notification publication.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 通知送信を停止する
+   * @else
+   * @brief Stop notification publication.
+   * @endif
+   */
   ~ServerProvider() override {shutdown();}
-/*!
- * @if jp
- * @brief サーバー通知Servantを生成する
- * @else
- * @brief Create the server notification servant.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief サーバー通知Servantを生成する
+   * @else
+   * @brief Create the server notification servant.
+   * @endif
+   */
   bool init(const coil::Properties& properties) override
   {
     auto value=serverSession<Traits>(properties);if(!value->claim(false)) {return false;}
     state=std::move(value);this->activateServant(new typename Traits::Servant(state));return true;
   }
-/*!
- * @if jp
- * @brief 受付を止めServantを解放する
- * @else
- * @brief Stop reception and release the servant.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 受付を止めServantを解放する
+   * @else
+   * @brief Stop reception and release the servant.
+   * @endif
+   */
   void shutdown() noexcept override
   {if(state) {state->stop();}RTC::ServiceProviderBase<typename Traits::Servant>::shutdown();state.reset();}
 };
@@ -1052,49 +1101,49 @@ class ServerConsumer : public RTC::ServiceConsumerBase<typename Traits::Commands
 {
   std::shared_ptr<ServerSession<Traits>> state;
 public:
-/*!
- * @if jp
- * @brief 要求受付を停止する
- * @else
- * @brief Stop request reception.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 要求受付を停止する
+   * @else
+   * @brief Stop request reception.
+   * @endif
+   */
   ~ServerConsumer() override {shutdown();}
-/*!
- * @if jp
- * @brief RTC要求先と共有サーバー状態を取得する
- * @else
- * @brief Obtain the RTC command target and shared server state.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief RTC要求先と共有サーバー状態を取得する
+   * @else
+   * @brief Obtain the RTC command target and shared server state.
+   * @endif
+   */
   bool init(CORBA::Object_ptr object,const coil::Properties& properties) override
   {
     if(!this->bindTarget(object)) {return false;}auto value=serverSession<Traits>(properties);
     if(!value->claim(true)) {return false;}state=std::move(value);return true;
   }
-/*!
- * @if jp
- * @brief ROS要求受付を開始する
- * @else
- * @brief Start receiving ROS commands.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief ROS要求受付を開始する
+   * @else
+   * @brief Start receiving ROS commands.
+   * @endif
+   */
   bool activate() override {return state && state->start(this->target());}
-/*!
- * @if jp
- * @brief ROS要求受付と実行中呼び出しを停止する
- * @else
- * @brief Stop ROS admission and drain active calls.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief ROS要求受付と実行中呼び出しを停止する
+   * @else
+   * @brief Stop ROS admission and drain active calls.
+   * @endif
+   */
   void deactivate() noexcept override {if(state) {state->stop();}}
-/*!
- * @if jp
- * @brief 要求先と共有状態を解放する
- * @else
- * @brief Release the target and shared state.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 要求先と共有状態を解放する
+   * @else
+   * @brief Release the target and shared state.
+   * @endif
+   */
   void shutdown() noexcept override {RTC::ServiceConsumerBase<typename Traits::Commands>::shutdown();state.reset();}
 };
 

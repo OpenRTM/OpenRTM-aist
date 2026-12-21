@@ -1,3 +1,11 @@
+/*!
+ * @file CaoBackend.h
+ * @if jp
+ * @brief CAO Automationバックエンドの生成インターフェース
+ * @else
+ * @brief Creation interface for the CAO Automation backend.
+ * @endif
+ */
 #pragma once
 #include "CobottaSession.h"
 #ifdef _WIN32

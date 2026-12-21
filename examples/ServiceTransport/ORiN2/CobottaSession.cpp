@@ -1,3 +1,11 @@
+/*!
+ * @file CobottaSession.cpp
+ * @if jp
+ * @brief COBOTTAの共有接続と要求ワーカーの実装
+ * @else
+ * @brief Implementation of shared COBOTTA connections and request workers.
+ * @endif
+ */
 #include "CobottaSession.h"
 #include <atomic>
 #include <cmath>
@@ -26,6 +34,13 @@ std::array<double,6> jointDegrees(const std::vector<double>& values) {
  }
  return result;
 }
+/*!
+ * @if jp
+ * @brief 実機を使用せずロボット状態と操作を模擬するバックエンド
+ * @else
+ * @brief Backend simulating robot state and operations without hardware.
+ * @endif
+ */
 class MockBackend : public Backend {
   std::vector<double> position=std::vector<double>(6,0.0);
   std::array<double,10> transform{{0,0,0,0,1,0,0,0,1,0}};
@@ -154,6 +169,13 @@ Config Config::parse(const coil::Properties& p) {
  if(c.server.find_first_of(";=,\r\n")!=std::string::npos) throw std::invalid_argument("Invalid server address");
  return c;
 }
+/*!
+ * @if jp
+ * @brief ロボット接続・ワーカー・要求状態を保持する内部実装
+ * @else
+ * @brief Internal implementation retaining robot connections, worker, and request state.
+ * @endif
+ */
 struct CobottaSession::Impl {
  Config config;
  std::unique_ptr<Backend> backend;

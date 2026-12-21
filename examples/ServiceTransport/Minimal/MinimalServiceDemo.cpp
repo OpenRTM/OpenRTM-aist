@@ -1,3 +1,11 @@
+/*!
+ * @file MinimalServiceDemo.cpp
+ * @if jp
+ * @brief ローカル応答と周期呼び出しを行うサービス相互運用デモ
+ * @else
+ * @brief Service interoperability demo with local responses and periodic calls.
+ * @endif
+ */
 #include <rtm/CorbaPort.h>
 #include <rtm/ServiceTransport.h>
 #include <rtm/Manager.h>
@@ -17,6 +25,13 @@ namespace {
  * @endif
  */
 void check(bool ok, const char* message) { if (!ok) { throw std::runtime_error(message); } }
+/*!
+ * @if jp
+ * @brief 文字列応答を返すRTCサービス実装
+ * @else
+ * @brief RTC service implementation returning a string response.
+ * @endif
+ */
 class Echo : public POA_Minimal::EchoService {
 public:
   /*!

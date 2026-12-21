@@ -1,3 +1,11 @@
+/*!
+ * @file CobottaSession.h
+ * @if jp
+ * @brief COBOTTAの接続・操作・バックエンド契約
+ * @else
+ * @brief COBOTTA connection, operation, and backend contracts.
+ * @endif
+ */
 #pragma once
 #include "OrinPose.h"
 #include <coil/Properties.h>
@@ -7,6 +15,13 @@
 #include <string>
 #include <vector>
 namespace OrinArm {
+/*!
+ * @if jp
+ * @brief ロボット接続先と動作許可の設定を保持する
+ * @else
+ * @brief Retain robot connection and motion-permission settings.
+ * @endif
+ */
 struct Config {
   std::string backend, server, robot, project;
   bool allowMotion{false};
@@ -19,17 +34,31 @@ struct Config {
    */
   static Config parse(const coil::Properties& properties);
 };
-class StateError : public std::runtime_error {
-public:
 /*!
  * @if jp
- * @brief 現在の状態では操作できないことを通知する
+ * @brief 現在の接続状態では実行できない操作を表す例外
  * @else
- * @brief Report an operation unavailable in the current state.
+ * @brief Exception indicating an operation unavailable in the current connection state.
  * @endif
  */
+class StateError : public std::runtime_error {
+public:
+  /*!
+   * @if jp
+   * @brief 現在の状態では操作できないことを通知する
+   * @else
+   * @brief Report an operation unavailable in the current state.
+   * @endif
+   */
   explicit StateError(const std::string& message) : std::runtime_error(message) {}
 };
+/*!
+ * @if jp
+ * @brief サーボ未投入状態を表す例外
+ * @else
+ * @brief Exception indicating that the servo has not been enabled.
+ * @endif
+ */
 class NoServo : public std::runtime_error { public:
   /*!
    * @if jp
@@ -39,6 +68,13 @@ class NoServo : public std::runtime_error { public:
    * @endif
    */
   NoServo() : std::runtime_error("Servo is not enabled by this session") {} };
+/*!
+ * @if jp
+ * @brief ロボット通信バックエンドの操作契約
+ * @else
+ * @brief Operation contract for robot communication backends.
+ * @endif
+ */
 class Backend {
 public:
   /*!
@@ -105,37 +141,37 @@ public:
    * @endif
    */
   virtual void halt() = 0;
-/*!
- * @if jp
- * @brief 手先位置をSI表現で取得する
- * @else
- * @brief Read Cartesian feedback as an SI pose.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 手先位置をSI表現で取得する
+   * @else
+   * @brief Read Cartesian feedback as an SI pose.
+   * @endif
+   */
   virtual CartesianPose cartesian() = 0;
-/*!
- * @if jp
- * @brief 手先の絶対姿勢へPTPまたは直線移動する
- * @else
- * @brief Move to an absolute Cartesian pose by PTP or linear interpolation.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 手先の絶対姿勢へPTPまたは直線移動する
+   * @else
+   * @brief Move to an absolute Cartesian pose by PTP or linear interpolation.
+   * @endif
+   */
   virtual void moveCartesian(const CartesianPose&, bool linear) = 0;
-/*!
- * @if jp
- * @brief 度単位の関節相対移動を実行する
- * @else
- * @brief Execute a relative joint move in degrees.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 度単位の関節相対移動を実行する
+   * @else
+   * @brief Execute a relative joint move in degrees.
+   * @endif
+   */
   virtual void moveRelative(const std::array<double,6>&) = 0;
-/*!
- * @if jp
- * @brief 直交移動の内部速度割合を設定する
- * @else
- * @brief Set the internal Cartesian speed percentage.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 直交移動の内部速度割合を設定する
+   * @else
+   * @brief Set the internal Cartesian speed percentage.
+   * @endif
+   */
   virtual void speedCartesian(unsigned long) = 0;
 
 };
@@ -147,6 +183,13 @@ public:
  * @endif
  */
 std::unique_ptr<Backend> makeCaoBackend();
+/*!
+ * @if jp
+ * @brief COBOTTAの接続と要求の実行ライフサイクルを共有管理する
+ * @else
+ * @brief Share ownership of COBOTTA connections and request execution lifecycle.
+ * @endif
+ */
 class CobottaSession {
 public:
   /*!
@@ -205,61 +248,61 @@ public:
    * @endif
    */
   void halt();
-/*!
- * @if jp
- * @brief 手先位置をメートルと回転行列で取得する
- * @else
- * @brief Read Cartesian feedback in meters and a rotation matrix.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 手先位置をメートルと回転行列で取得する
+   * @else
+   * @brief Read Cartesian feedback in meters and a rotation matrix.
+   * @endif
+   */
   CartesianPose cartesian();
-/*!
- * @if jp
- * @brief 手先絶対位置へ移動する（linearがtrueなら直線補間）
- * @else
- * @brief Move to an absolute Cartesian pose; linear selects linear interpolation.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 手先絶対位置へ移動する（linearがtrueなら直線補間）
+   * @else
+   * @brief Move to an absolute Cartesian pose; linear selects linear interpolation.
+   * @endif
+   */
   void moveCartesian(const CartesianPose&, bool linear);
-/*!
- * @if jp
- * @brief ラジアン単位の関節相対移動を実行する
- * @else
- * @brief Execute a relative joint move in radians.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief ラジアン単位の関節相対移動を実行する
+   * @else
+   * @brief Execute a relative joint move in radians.
+   * @endif
+   */
   void moveRelative(const std::vector<double>& radians);
-/*!
- * @if jp
- * @brief 直交移動速度の割合を設定する
- * @else
- * @brief Set the Cartesian speed percentage.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 直交移動速度の割合を設定する
+   * @else
+   * @brief Set the Cartesian speed percentage.
+   * @endif
+   */
   void speedCartesian(unsigned long ratio);
-/*!
- * @if jp
- * @brief セッション内のホーム位置をラジアン単位で設定する
- * @else
- * @brief Set the session-local home joint position in radians.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief セッション内のホーム位置をラジアン単位で設定する
+   * @else
+   * @brief Set the session-local home joint position in radians.
+   * @endif
+   */
   void setHome(const std::vector<double>& radians);
-/*!
- * @if jp
- * @brief 設定済みホーム位置をラジアン単位で取得する
- * @else
- * @brief Read the configured home joint position in radians.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 設定済みホーム位置をラジアン単位で取得する
+   * @else
+   * @brief Read the configured home joint position in radians.
+   * @endif
+   */
   std::vector<double> home();
-/*!
- * @if jp
- * @brief 設定済みのホーム位置へ関節PTP移動する
- * @else
- * @brief Execute a joint PTP move to the configured home position.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 設定済みのホーム位置へ関節PTP移動する
+   * @else
+   * @brief Execute a joint PTP move to the configured home position.
+   * @endif
+   */
   void goHome();
 
 private:

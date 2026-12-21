@@ -1,3 +1,11 @@
+/*!
+ * @file MinimalServiceTransport.cpp
+ * @if jp
+ * @brief 最小構成のサービスアダプターをファクトリへ登録する
+ * @else
+ * @brief Register minimal service adapters with their factories.
+ * @endif
+ */
 #include <rtm/Manager.h>
 /*!
  * @if jp

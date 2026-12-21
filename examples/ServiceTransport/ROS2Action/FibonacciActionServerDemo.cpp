@@ -1,3 +1,11 @@
+/*!
+ * @file FibonacciActionServerDemo.cpp
+ * @if jp
+ * @brief ROSクライアントから要求を受けるRTCサーバーデモ
+ * @else
+ * @brief RTC server demo receiving requests from ROS clients.
+ * @endif
+ */
 #include <rtm/CorbaPort.h>
 #include <rtm/Manager.h>
 #include <rtm/ServiceTransport.h>

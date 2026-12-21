@@ -1,3 +1,11 @@
+/*!
+ * @file RotateAbsoluteActionDemo.cpp
+ * @if jp
+ * @brief RTCから回転Actionを呼ぶデモ
+ * @else
+ * @brief Demo invoking the rotation action from RTC.
+ * @endif
+ */
 #include <rtm/CorbaPort.h>
 #include <rtm/Manager.h>
 #include <rtm/ServiceTransport.h>
@@ -11,6 +19,13 @@
 
 namespace
 {
+/*!
+ * @if jp
+ * @brief 型付きAction通知を処理するRTC Servant
+ * @else
+ * @brief RTC servant handling typed action notifications.
+ * @endif
+ */
 class Notifications : public POA_ROS2ActionInterop::RotateNotifications
 {
 public:

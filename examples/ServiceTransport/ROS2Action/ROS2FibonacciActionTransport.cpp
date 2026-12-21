@@ -1,3 +1,11 @@
+/*!
+ * @file ROS2FibonacciActionTransport.cpp
+ * @if jp
+ * @brief Fibonacci Actionクライアントのファクトリ登録と型変換
+ * @else
+ * @brief Factory registration and conversions for the Fibonacci action client.
+ * @endif
+ */
 #include <ROS2Transport/ROS2ActionTransport.h>
 #include "FibonacciAction.hh"
 namespace
@@ -76,6 +84,13 @@ struct Traits
   static void notifyResult(ROS2ActionInterop::FibonacciNotifications_ptr target, const char* id, std::int8_t status, const ROS2ActionInterop::IntSequence& value)
   { target->result(id, status, value); }
 };
+/*!
+ * @if jp
+ * @brief 型付きRTC要求をAction共通処理へ渡すServant
+ * @else
+ * @brief Servant forwarding typed RTC commands to common action handling.
+ * @endif
+ */
 class Commands : public ROS2Action::CommandServant<Traits, POA_ROS2ActionInterop::FibonacciCommands>
 {
   using Base = ROS2Action::CommandServant<Traits, POA_ROS2ActionInterop::FibonacciCommands>;

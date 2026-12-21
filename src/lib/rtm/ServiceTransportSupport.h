@@ -1,3 +1,11 @@
+/*!
+ * @file ServiceTransportSupport.h
+ * @if jp
+ * @brief 生成サービスアダプターのCORBA参照とServantの共通管理
+ * @else
+ * @brief Common CORBA reference and servant management for generated service adapters.
+ * @endif
+ */
 // -*- C++ -*-
 #ifndef RTC_SERVICETRANSPORTSUPPORT_H
 #define RTC_SERVICETRANSPORTSUPPORT_H

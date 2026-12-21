@@ -91,6 +91,13 @@ namespace ROS2Service
     std::mutex mutex;
     std::atomic<bool> accepting{true};
   };
+  /*!
+   * @if jp
+   * @brief RTC Consumerへ型付きサービスを公開する生成Provider
+   * @else
+   * @brief Generated provider exposing a typed service to an RTC consumer.
+   * @endif
+   */
   template<class Traits>
   class Provider : public RTC::ServiceProviderBase<typename Traits::Servant>
   {
@@ -137,6 +144,13 @@ namespace ROS2Service
   private:
     std::shared_ptr<ClientState> state;
   };
+  /*!
+   * @if jp
+   * @brief RTC Providerを呼び出す生成Consumer
+   * @else
+   * @brief Generated consumer invoking an RTC provider.
+   * @endif
+   */
   template<class Traits>
   class Consumer : public RTC::ServiceConsumerBase<typename Traits::Interface>
   {

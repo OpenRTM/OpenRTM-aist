@@ -1,3 +1,11 @@
+/*!
+ * @file ROS2AddTwoIntsServiceTransport.cpp
+ * @if jp
+ * @brief AddTwoIntsサービスのRTC・ROS 2間アダプター
+ * @else
+ * @brief RTC-to-ROS 2 adapters for the AddTwoInts service.
+ * @endif
+ */
 #include <ROS2Transport/ROS2ServiceTransport.h>
 #include <fastcdr/Cdr.h>
 #include <fastcdr/FastBuffer.h>
@@ -44,6 +52,13 @@ namespace
     if (request) { cdr >> b; }
     return {a, b};
   }
+  /*!
+   * @if jp
+   * @brief RTCからの型付き呼び出しを外部サービスへ転送するServant
+   * @else
+   * @brief Servant forwarding typed RTC calls to an external service.
+   * @endif
+   */
   class ClientServant : public POA_ROS2Interop::AddTwoIntsService
   {
   public:
@@ -66,6 +81,13 @@ namespace
   private:
     std::shared_ptr<ROS2Service::ClientState> state;
   };
+  /*!
+   * @if jp
+   * @brief サービス型と要求・応答の変換規約を定義する
+   * @else
+   * @brief Define service types and request/reply conversion contracts.
+   * @endif
+   */
   struct Traits
   {
     using Interface = ROS2Interop::AddTwoIntsService;

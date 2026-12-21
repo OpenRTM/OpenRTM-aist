@@ -1,3 +1,11 @@
+/*!
+ * @file LoopbackServiceTransport.cpp
+ * @if jp
+ * @brief 同一プロセス内で要求を配送するサービスアダプター
+ * @else
+ * @brief Service adapters routing requests within the same process.
+ * @endif
+ */
 // -*- C++ -*-
 // A deliberately small request/reply middleware used to demonstrate adapters.
 #include <rtm/ServiceTransportSupport.h>
@@ -12,6 +20,13 @@
 
 namespace
 {
+  /*!
+   * @if jp
+   * @brief ループバック要求の配送先と実行状態を保持する
+   * @else
+   * @brief Retain the destination and execution state of loopback requests.
+   * @endif
+   */
   struct Endpoint
   {
     std::function<std::string(const std::string&)> invoke;
@@ -44,6 +59,13 @@ namespace
       if (!endpoint->accepting) { throw CORBA::COMM_FAILURE(); }
       ++endpoint->calls;
     }
+    /*!
+     * @if jp
+     * @brief 処理中のループバック要求の終了を通知する
+     * @else
+     * @brief Signal completion of an in-flight loopback request.
+     * @endif
+     */
     struct Completion
     {
       std::shared_ptr<Endpoint> endpoint;
@@ -64,6 +86,13 @@ namespace
     return endpoint->invoke(value);
   }
 
+  /*!
+   * @if jp
+   * @brief RTCからの型付き呼び出しを外部サービスへ転送するServant
+   * @else
+   * @brief Servant forwarding typed RTC calls to an external service.
+   * @endif
+   */
   class ClientServant : public POA_Interop::EchoService
   {
   public:
@@ -90,6 +119,13 @@ namespace
     std::string m_endpoint;
   };
 
+  /*!
+   * @if jp
+   * @brief RTC Consumerへ型付きサービスを公開する生成Provider
+   * @else
+   * @brief Generated provider exposing a typed service to an RTC consumer.
+   * @endif
+   */
   class Provider : public RTC::ServiceProviderBase<ClientServant>
   {
   public:
@@ -117,6 +153,13 @@ namespace
     }
   };
 
+  /*!
+   * @if jp
+   * @brief RTC Providerを呼び出す生成Consumer
+   * @else
+   * @brief Generated consumer invoking an RTC provider.
+   * @endif
+   */
   class Consumer : public RTC::ServiceConsumerBase<Interop::EchoService>
   {
   public:

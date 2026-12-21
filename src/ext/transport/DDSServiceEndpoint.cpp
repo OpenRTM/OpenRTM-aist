@@ -1,3 +1,11 @@
+/*!
+ * @file DDSServiceEndpoint.cpp
+ * @if jp
+ * @brief 共有DDS参加者のサービス・トピック端点の実装
+ * @else
+ * @brief Implementation of service and topic endpoints on the shared DDS participant.
+ * @endif
+ */
 #include "DDSServiceEndpoint.h"
 #include <rtm/Manager.h>
 #include <rtm/ManagerActionListener.h>
@@ -70,6 +78,13 @@ namespace RTC
       sample.sequence_number().low = static_cast<std::uint32_t>(identity.sequence);
       return sample;
     }
+    /*!
+     * @if jp
+     * @brief Manager終了時に共有DDSバックエンドを終了するリスナー
+     * @else
+     * @brief Listener shutting down the shared DDS backend when Manager terminates.
+     * @endif
+     */
     class Cleanup : public RTM::ManagerActionListener
     {
     public:
@@ -126,11 +141,25 @@ namespace RTC
       type.release();  // Ownership follows the existing transport's type registry.
     }
   }
+  /*!
+   * @if jp
+   * @brief DDS端点の内部資源と所有権を管理する実装
+   * @else
+   * @brief Implementation managing native DDS endpoint resources and ownership.
+   * @endif
+   */
   class DDSServiceEndpoint::Impl
   {
   public:
     bool server{false};
 #ifndef OPENRTM_DDS_SERVICE_FASTDDS3
+    /*!
+     * @if jp
+     * @brief DDS Writerの接続先数を監視するリスナー
+     * @else
+     * @brief Listener tracking the number of matched DDS readers.
+     * @endif
+     */
     struct WriterMatch : eprosima::fastrtps::PublisherListener
     {
       std::atomic<int> count{0};
@@ -144,6 +173,13 @@ namespace RTC
       void onPublicationMatched(eprosima::fastrtps::Publisher*, native::MatchingInfo& info) override
         { if (info.status == native::MATCHED_MATCHING) { ++count; } else { --count; } }
     } writerMatch;
+    /*!
+     * @if jp
+     * @brief DDS Readerの接続元数を監視するリスナー
+     * @else
+     * @brief Listener tracking the number of matched DDS writers.
+     * @endif
+     */
     struct ReaderMatch : eprosima::fastrtps::SubscriberListener
     {
       std::atomic<int> count{0};
@@ -208,6 +244,13 @@ namespace RTC
 #endif
     }
   };
+  /*!
+   * @if jp
+   * @brief 使用中のDDSバックエンド名を返す
+   * @else
+   * @brief Return the active DDS backend name.
+   * @endif
+   */
   const char* DDSServiceEndpoint::backend()
   {
 #ifdef OPENRTM_DDS_SERVICE_FASTDDS3
@@ -216,6 +259,13 @@ namespace RTC
     return "FastRTPSTransport (Fast DDS 2.x)";
 #endif
   }
+  /*!
+   * @if jp
+   * @brief 共有DDS参加者とManager終了リスナーを初期化する
+   * @else
+   * @brief Initialize the shared DDS participant and Manager shutdown listener.
+   * @endif
+   */
   void DDSServiceEndpoint::initialize(Manager& manager)
   {
 #ifdef OPENRTM_DDS_SERVICE_FASTDDS3
@@ -232,6 +282,13 @@ namespace RTC
     static std::once_flag once;
     std::call_once(once, [&manager] { manager.addManagerActionListener(new Cleanup()); });
   }
+  /*!
+   * @if jp
+   * @brief 共有DDS参加者へ要求・応答端点を作る
+   * @else
+   * @brief Create request/reply endpoints on the shared DDS participant.
+   * @endif
+   */
   DDSServiceEndpoint::DDSServiceEndpoint(bool server, const std::string& service,
                                         const std::string& requestType, const std::string& responseType)
     : impl(new Impl())
@@ -289,8 +346,29 @@ namespace RTC
 #endif
     if (!impl->writer || !impl->reader) { throw std::runtime_error("Cannot create DDS service writer/reader"); }
   }
+  /*!
+   * @if jp
+   * @brief 自分のDDS端点だけを破棄する
+   * @else
+   * @brief Destroy only the owned DDS endpoints.
+   * @endif
+   */
   DDSServiceEndpoint::~DDSServiceEndpoint() = default;
+  /*!
+   * @if jp
+   * @brief 共有DDS参加者の識別子を返す
+   * @else
+   * @brief Return the identity of the shared DDS participant.
+   * @endif
+   */
   const void* DDSServiceEndpoint::participant() const { return impl->participant; }
+  /*!
+   * @if jp
+   * @brief 期限内にReaderとWriterの通信相手が発見されるまで待つ
+   * @else
+   * @brief Wait for reader and writer peers within a timeout.
+   * @endif
+   */
   bool DDSServiceEndpoint::waitMatched(std::chrono::milliseconds timeout)
   {
     const auto end = std::chrono::steady_clock::now() + timeout;
@@ -312,6 +390,13 @@ namespace RTC
     while (std::chrono::steady_clock::now() < end);
     return false;
   }
+  /*!
+   * @if jp
+   * @brief 相関IDを付けてサービス要求を送る
+   * @else
+   * @brief Send a service request with a correlation identity.
+   * @endif
+   */
   bool DDSServiceEndpoint::request(ByteData& data, DDSServiceIdentity& identity)
   {
     native::WriteParams params;
@@ -329,12 +414,26 @@ namespace RTC
     if (coil::getenv("OPENRTM_DDS_TRACE", trace)) { std::cerr << "DDS request seq=" << identity.sequence << " guid=" << sample.writer_guid() << std::endl; }
     return true;
   }
+  /*!
+   * @if jp
+   * @brief 要求に対応する相関IDでサービス応答を送る
+   * @else
+   * @brief Send a service reply correlated to the request identity.
+   * @endif
+   */
   bool DDSServiceEndpoint::reply(ByteData& data, const DDSServiceIdentity& identity)
   {
     native::WriteParams params;
     params.related_sample_identity() = nativeIdentity(identity);
     return impl->write(data, params);
   }
+  /*!
+   * @if jp
+   * @brief 期限内に受信したCDRを取得する
+   * @else
+   * @brief Take received CDR data within the timeout.
+   * @endif
+   */
   bool DDSServiceEndpoint::take(ByteData& data, DDSServiceIdentity& identity, std::chrono::milliseconds timeout)
   {
     const auto end = std::chrono::steady_clock::now() + timeout;
@@ -362,6 +461,13 @@ namespace RTC
     while (std::chrono::steady_clock::now() < end);
     return false;
   }
+  /*!
+   * @if jp
+   * @brief DDS端点の内部資源と所有権を管理する実装
+   * @else
+   * @brief Implementation managing native DDS endpoint resources and ownership.
+   * @endif
+   */
   class DDSSubscriptionEndpoint::Impl
   {
   public:
@@ -392,6 +498,13 @@ namespace RTC
 #endif
     }
   };
+  /*!
+   * @if jp
+   * @brief 共有DDS参加者へCDR受信端点を作る
+   * @else
+   * @brief Create a CDR subscription on the shared DDS participant.
+   * @endif
+   */
   DDSSubscriptionEndpoint::DDSSubscriptionEndpoint(const std::string& topic, const std::string& type)
     : impl(new Impl())
   {
@@ -424,8 +537,29 @@ namespace RTC
 #endif
     if (!impl->reader) { throw std::runtime_error("Cannot create DDS topic reader"); }
   }
+  /*!
+   * @if jp
+   * @brief 自分のDDS端点だけを破棄する
+   * @else
+   * @brief Destroy only the owned DDS endpoints.
+   * @endif
+   */
   DDSSubscriptionEndpoint::~DDSSubscriptionEndpoint() = default;
+  /*!
+   * @if jp
+   * @brief 共有DDS参加者の識別子を返す
+   * @else
+   * @brief Return the identity of the shared DDS participant.
+   * @endif
+   */
   const void* DDSSubscriptionEndpoint::participant() const { return impl->participant; }
+  /*!
+   * @if jp
+   * @brief 期限内に受信したCDRを取得する
+   * @else
+   * @brief Take received CDR data within the timeout.
+   * @endif
+   */
   bool DDSSubscriptionEndpoint::take(ByteData& data, std::chrono::milliseconds timeout)
   {
     const auto end = std::chrono::steady_clock::now() + timeout;
@@ -445,6 +579,13 @@ namespace RTC
     return false;
   }
 
+/*!
+ * @if jp
+ * @brief DDS端点の内部資源と所有権を管理する実装
+ * @else
+ * @brief Implementation managing native DDS endpoint resources and ownership.
+ * @endif
+ */
 class DDSPublicationEndpoint::Impl
 {
 public:
@@ -457,13 +598,13 @@ public:
   eprosima::fastrtps::Participant* participant{nullptr};
   eprosima::fastrtps::Publisher* writer{nullptr};
 #endif
-/*!
- * @if jp
- * @brief 共有参加者を残して送信資源を解放する
- * @else
- * @brief Release publication resources while retaining the participant.
- * @endif
- */
+  /*!
+   * @if jp
+   * @brief 共有参加者を残して送信資源を解放する
+   * @else
+   * @brief Release publication resources while retaining the participant.
+   * @endif
+   */
   ~Impl()
   {
 #ifdef OPENRTM_DDS_SERVICE_FASTDDS3
@@ -475,6 +616,13 @@ public:
 #endif
   }
 };
+/*!
+ * @if jp
+ * @brief 共有DDS参加者へCDR送信端点を作る
+ * @else
+ * @brief Create a CDR publication on the shared DDS participant.
+ * @endif
+ */
 DDSPublicationEndpoint::DDSPublicationEndpoint(const std::string& topic, const std::string& type, bool durable)
   : impl(new Impl())
 {
@@ -510,7 +658,21 @@ DDSPublicationEndpoint::DDSPublicationEndpoint(const std::string& topic, const s
 #endif
   if (!impl->writer) { throw std::runtime_error("Cannot create DDS topic writer"); }
 }
+/*!
+ * @if jp
+ * @brief 自分のDDS端点だけを破棄する
+ * @else
+ * @brief Destroy only the owned DDS endpoints.
+ * @endif
+ */
 DDSPublicationEndpoint::~DDSPublicationEndpoint() = default;
+/*!
+ * @if jp
+ * @brief 共有DDS参加者からCDRトピックを送信する
+ * @else
+ * @brief Publish a CDR topic sample through the shared DDS participant.
+ * @endif
+ */
 bool DDSPublicationEndpoint::write(ByteData& data)
 {
 #ifdef OPENRTM_DDS_SERVICE_FASTDDS3

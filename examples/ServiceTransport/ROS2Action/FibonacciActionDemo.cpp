@@ -1,3 +1,11 @@
+/*!
+ * @file FibonacciActionDemo.cpp
+ * @if jp
+ * @brief RTCクライアントからFibonacci Actionを呼ぶデモ
+ * @else
+ * @brief Demo invoking the Fibonacci action from an RTC client.
+ * @endif
+ */
 #include <rtm/CorbaPort.h>
 #include <rtm/Manager.h>
 #include <rtm/ServiceTransport.h>
@@ -11,6 +19,13 @@
 
 namespace
 {
+/*!
+ * @if jp
+ * @brief 型付きAction通知を処理するRTC Servant
+ * @else
+ * @brief RTC servant handling typed action notifications.
+ * @endif
+ */
 class Notifications : public POA_ROS2ActionInterop::FibonacciNotifications
 {
 public:

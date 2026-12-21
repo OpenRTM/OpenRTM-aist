@@ -1,7 +1,11 @@
 // -*- C++ -*-
 /*!
  * @file ServiceTransport.h
+ * @if jp
+ * @brief ミドルウェア非依存のサービスアダプターとファクトリ
+ * @else
  * @brief Middleware-independent service transport extension points.
+ * @endif
  */
 #ifndef RTC_SERVICETRANSPORT_H
 #define RTC_SERVICETRANSPORT_H

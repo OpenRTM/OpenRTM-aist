@@ -1,3 +1,11 @@
+/*!
+ * @file OrinPose.cpp
+ * @if jp
+ * @brief 姿勢検証とRC8位置・関節指令への変換
+ * @else
+ * @brief Pose validation and conversion to RC8 Cartesian and joint commands.
+ * @endif
+ */
 #include "OrinPose.h"
 #include <cmath>
 #include <iomanip>

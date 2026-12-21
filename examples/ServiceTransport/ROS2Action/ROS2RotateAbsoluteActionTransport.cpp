@@ -1,3 +1,11 @@
+/*!
+ * @file ROS2RotateAbsoluteActionTransport.cpp
+ * @if jp
+ * @brief RotateAbsolute Actionのファクトリ登録と型変換
+ * @else
+ * @brief Factory registration and conversions for the RotateAbsolute action.
+ * @endif
+ */
 #include <ROS2Transport/ROS2ActionTransport.h>
 #include "RotateAbsoluteAction.hh"
 #include <cmath>
@@ -71,6 +79,13 @@ struct Traits
   static void notifyResult(ROS2ActionInterop::RotateNotifications_ptr target, const char* id, std::int8_t status, const float& value)
   { target->result(id, status, value); }
 };
+/*!
+ * @if jp
+ * @brief 型付きRTC要求をAction共通処理へ渡すServant
+ * @else
+ * @brief Servant forwarding typed RTC commands to common action handling.
+ * @endif
+ */
 class Commands : public ROS2Action::CommandServant<Traits, POA_ROS2ActionInterop::RotateCommands>
 {
   using Base = ROS2Action::CommandServant<Traits, POA_ROS2ActionInterop::RotateCommands>;

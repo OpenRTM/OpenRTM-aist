@@ -1,3 +1,11 @@
+/*!
+ * @file ServiceTransport.cpp
+ * @if jp
+ * @brief 標準CORBAサービスアダプターとファクトリの実装
+ * @else
+ * @brief Implementation of standard CORBA service adapters and factories.
+ * @endif
+ */
 // -*- C++ -*-
 #include <rtm/ServiceTransport.h>
 #include <rtm/Manager.h>
@@ -9,6 +17,13 @@ namespace RTC
 
   namespace
   {
+    /*!
+     * @if jp
+     * @brief 設定したCORBA参照をRTC Consumerへ公開するProvider
+     * @else
+     * @brief Provider exposing a configured CORBA reference to an RTC consumer.
+     * @endif
+     */
     class CorbaServiceProvider : public ServiceProvider
     {
     public:
@@ -54,6 +69,13 @@ namespace RTC
       CORBA::Object_var m_object;
     };
 
+    /*!
+     * @if jp
+     * @brief 対象RTCのCORBA参照を保持するConsumer
+     * @else
+     * @brief Consumer retaining the target RTC CORBA reference.
+     * @endif
+     */
     class CorbaServiceConsumer : public ServiceConsumer
     {
     public:

@@ -1,3 +1,11 @@
+/*!
+ * @file OrinArmServiceTransport.cpp
+ * @if jp
+ * @brief ORiN2へ接続するロボットアームサービスアダプター
+ * @else
+ * @brief Robot arm service adapters connecting to ORiN2.
+ * @endif
+ */
 #include "CobottaSession.h"
 #include <rtm/ServiceTransportSupport.h>
 #include <rtm/Manager.h>
@@ -41,6 +49,13 @@ std::vector<double> jointValues(const JARA_ARM::JointPos& value) {
  std::vector<double> result;result.reserve(value.length());
  for(CORBA::ULong i=0;i<value.length();++i)result.push_back(value[i]);return result;
 }
+/*!
+ * @if jp
+ * @brief ロボットの共有セッションとCORBA呼び出しの排他を管理する
+ * @else
+ * @brief Manage the shared robot session and serialize CORBA calls.
+ * @endif
+ */
 class ServantState {
 protected:
  std::mutex mutex;
@@ -79,6 +94,13 @@ template<class F> JARA_ARM::RETURN_ID* perform(F fn) {
  catch(const std::exception& e){return result(JARA_ARM::NG,e.what());}
 }
 };
+/*!
+ * @if jp
+ * @brief ロボットアーム共通インターフェースの基本操作を実装する
+ * @else
+ * @brief Implement basic operations of the common robot arm interface.
+ * @endif
+ */
 class CommonServant : public POA_JARA_ARM::ManipulatorCommonInterface_Common, public ServantState {
 public:
 /*!
@@ -186,6 +208,13 @@ JARA_ARM::RETURN_ID* setSoftLimitJoint(const ::JARA_ARM::LimitSeq& softLimit) ov
  return result(JARA_ARM::NOT_IMPLEMENTED,"setSoftLimitJoint is not implemented by this prototype");
 }
 };
+/*!
+ * @if jp
+ * @brief ロボットアーム共通インターフェースの動作操作を実装する
+ * @else
+ * @brief Implement motion operations of the common robot arm interface.
+ * @endif
+ */
 class MiddleServant : public POA_JARA_ARM::ManipulatorCommonInterface_Middle, public ServantState {
 public:
 /*!

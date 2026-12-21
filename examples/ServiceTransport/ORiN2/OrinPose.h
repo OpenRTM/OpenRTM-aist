@@ -1,3 +1,11 @@
+/*!
+ * @file OrinPose.h
+ * @if jp
+ * @brief 共通ロボット姿勢とRC8指令の変換インターフェース
+ * @else
+ * @brief Conversion interfaces between common robot poses and RC8 commands.
+ * @endif
+ */
 #pragma once
 #include <array>
 #include <cstdint>

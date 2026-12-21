@@ -30,9 +30,23 @@
 
 namespace RTC
 {
+  /*!
+   * @if jp
+   * @brief コネクタ単位のサービスアダプターと設定を管理する
+   * @else
+   * @brief Manage per-connector service adapters and their settings.
+   * @endif
+   */
   class CorbaPort::ServiceState
   {
   public:
+    /*!
+     * @if jp
+     * @brief RTC Consumer側に生成したProviderを停止・破棄する
+     * @else
+     * @brief Stop and destroy a provider generated for an RTC consumer.
+     * @endif
+     */
     struct ConsumerDeleter
     {
       /*!
@@ -49,6 +63,13 @@ namespace RTC
         ServiceProviderFactory::instance().deleteObject(object);
       }
     };
+    /*!
+     * @if jp
+     * @brief RTC Provider側に生成したConsumerを停止・破棄する
+     * @else
+     * @brief Stop and destroy a consumer generated for an RTC provider.
+     * @endif
+     */
     struct ProviderDeleter
     {
       /*!
@@ -67,17 +88,38 @@ namespace RTC
     };
     using ConsumerPtr = std::unique_ptr<ServiceProvider, ConsumerDeleter>;
     using ProviderPtr = std::unique_ptr<ServiceConsumer, ProviderDeleter>;
+    /*!
+     * @if jp
+     * @brief 生成Providerと接続前のRTC Consumer参照を保持する
+     * @else
+     * @brief Retain a generated provider and the original RTC consumer reference.
+     * @endif
+     */
     struct ConsumerEntry
     {
       ConsumerPtr object;
       CORBA::Object_var original;
       std::string interfaceType;
     };
+    /*!
+     * @if jp
+     * @brief RTC Providerに対応する生成Consumerを保持する
+     * @else
+     * @brief Retain the generated consumer associated with an RTC provider.
+     * @endif
+     */
     struct ProviderEntry
     {
       ProviderPtr object;
       std::string interfaceType;
     };
+    /*!
+     * @if jp
+     * @brief 1つのコネクタが所有する生成アダプター群
+     * @else
+     * @brief Generated adapters owned by one connector.
+     * @endif
+     */
     struct Connection
     {
       std::map<std::string, ConsumerEntry> consumers;

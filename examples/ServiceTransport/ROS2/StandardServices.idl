@@ -1,6 +1,59 @@
+/*!
+ * @file StandardServices.idl
+ * @if jp
+ * @brief SetBool・TriggerのCORBAインターフェースと応答型
+ * @else
+ * @brief CORBA interfaces and response type for SetBool and Trigger.
+ * @endif
+ */
 module ROS2Interop
 {
-  struct StatusResponse { boolean success; string message; };
-  interface SetBoolService { StatusResponse set(in boolean data); };
-  interface TriggerService { StatusResponse trigger(); };
+  /*!
+   * @if jp
+   * @brief 処理の成否と説明を返すサービス応答
+   * @else
+   * @brief Service response containing success status and an explanatory message.
+   * @endif
+   */
+  struct StatusResponse
+  {
+    boolean success;
+    string message;
+  };
+  /*!
+   * @if jp
+   * @brief 真偽値を設定するROSサービスのRTC側インターフェース
+   * @else
+   * @brief RTC interface of a ROS service setting a boolean value.
+   * @endif
+   */
+  interface SetBoolService
+  {
+    /*!
+     * @if jp
+     * @brief 真偽値を設定し処理結果を返す
+     * @else
+     * @brief Set a boolean value and return operation status.
+     * @endif
+     */
+    StatusResponse set(in boolean data);
+  };
+  /*!
+   * @if jp
+   * @brief 引数なしのROSサービスのRTC側インターフェース
+   * @else
+   * @brief RTC interface of a ROS service without request arguments.
+   * @endif
+   */
+  interface TriggerService
+  {
+    /*!
+     * @if jp
+     * @brief 処理を起動して結果を返す
+     * @else
+     * @brief Trigger an operation and return its status.
+     * @endif
+     */
+    StatusResponse trigger();
+  };
 };

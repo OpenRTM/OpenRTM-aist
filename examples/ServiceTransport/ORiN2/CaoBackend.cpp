@@ -1,3 +1,11 @@
+/*!
+ * @file CaoBackend.cpp
+ * @if jp
+ * @brief CAO Automation経由のロボット通信実装
+ * @else
+ * @brief Robot communication implementation through CAO Automation.
+ * @endif
+ */
 #include "CaoBackend.h"
 #ifdef _WIN32
 #include <atlbase.h>
@@ -124,6 +132,13 @@ template<std::size_t N> std::array<double,N> doubles(const CComVariant& v) {
  for(std::size_t i=0;i<N;++i){LONG index=low+static_cast<LONG>(i);check(SafeArrayGetElement(v.parray,&index,&result[i]),"GetElement");}
  return result;
 }
+/*!
+ * @if jp
+ * @brief CAO Automation経由でロボット操作を実行するバックエンド
+ * @else
+ * @brief Backend executing robot operations through CAO Automation.
+ * @endif
+ */
 class CaoBackend : public Backend {
  bool initialized=false, authority=false, motor=false;
  std::string controllerName;
@@ -240,59 +255,59 @@ public:
   * @endif
   */
  void halt() override {invoke(robot,L"Halt",{CComVariant(L"")});}
-/*!
- * @if jp
- * @brief Work0とTool0の手先姿勢を取得する
- * @else
- * @brief Read Cartesian feedback with Work0 and Tool0.
- * @endif
- */
+ /*!
+  * @if jp
+  * @brief Work0とTool0の手先姿勢を取得する
+  * @else
+  * @brief Read Cartesian feedback with Work0 and Tool0.
+  * @endif
+  */
  CartesianPose cartesian() override {
   requireBaseFrame();
   const auto value=doubles<10>(invoke(robot,L"Execute",{CComVariant(L"CurTrn"),CComVariant()}));
   try {return fromRC8Transform(value);}
   catch(const std::invalid_argument& e){throw StateError(std::string("Invalid CurTrn feedback: ")+e.what());}
  }
-/*!
- * @if jp
- * @brief T型の絶対姿勢へPTPまたは直線移動する
- * @else
- * @brief Submit a PTP or linear move to an absolute T-type pose.
- * @endif
- */
+ /*!
+  * @if jp
+  * @brief T型の絶対姿勢へPTPまたは直線移動する
+  * @else
+  * @brief Submit a PTP or linear move to an absolute T-type pose.
+  * @endif
+  */
  void moveCartesian(const CartesianPose& pose, bool linear) override {
   requireBaseFrame();
   invoke(robot,L"Move",{CComVariant(linear?2L:1L),CComVariant(wide(cartesianCommand(pose))),CComVariant(L"Next")});
  }
-/*!
- * @if jp
- * @brief DriveExで各関節を相対移動する
- * @else
- * @brief Submit a relative joint move using DriveEx.
- * @endif
- */
+ /*!
+  * @if jp
+  * @brief DriveExで各関節を相対移動する
+  * @else
+  * @brief Submit a relative joint move using DriveEx.
+  * @endif
+  */
  void moveRelative(const std::array<double,6>& delta) override {
   auto params=arguments({CComVariant(wide(relativeJointCommand(delta))),CComVariant(L"Next")});
   invoke(robot,L"Execute",{CComVariant(L"DriveEx"),params});
  }
-/*!
- * @if jp
- * @brief ツール軸の内部速度割合を設定する
- * @else
- * @brief Set the internal Cartesian/tool speed percentage.
- * @endif
- */
+ /*!
+  * @if jp
+  * @brief ツール軸の内部速度割合を設定する
+  * @else
+  * @brief Set the internal Cartesian/tool speed percentage.
+  * @endif
+  */
  void speedCartesian(unsigned long ratio) override {
   invoke(robot,L"Speed",{CComVariant(-1L),CComVariant(static_cast<float>(ratio))});
  }
 private:
-/*!
- * @if jp
- * @brief 座標系を自動変更せずWork0とTool0を確認する
- * @else
- * @brief Require Work0 and Tool0 without changing the controller frames automatically.
- * @endif
- */
+ /*!
+  * @if jp
+  * @brief 座標系を自動変更せずWork0とTool0を確認する
+  * @else
+  * @brief Require Work0 and Tool0 without changing the controller frames automatically.
+  * @endif
+  */
  void requireBaseFrame() {
   const auto work=invoke(robot,L"Execute",{CComVariant(L"CurWork"),CComVariant()});
   const auto tool=invoke(robot,L"Execute",{CComVariant(L"CurTool"),CComVariant()});

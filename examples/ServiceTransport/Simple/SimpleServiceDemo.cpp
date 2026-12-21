@@ -1,3 +1,11 @@
+/*!
+ * @file SimpleServiceDemo.cpp
+ * @if jp
+ * @brief ループバックサービス相互運用のデモ
+ * @else
+ * @brief Loopback service interoperability demo.
+ * @endif
+ */
 #include <rtm/CorbaPort.h>
 #include <rtm/ServiceTransport.h>
 #include <rtm/Manager.h>
@@ -20,6 +28,13 @@ void check(bool ok, const char* message) {
 }
 
 // This is the business service that would normally belong to an RTC.
+/*!
+ * @if jp
+ * @brief 文字列応答を返すRTCサービス実装
+ * @else
+ * @brief RTC service implementation returning a string response.
+ * @endif
+ */
 class Echo : public POA_Interop::EchoService {
 public:
   /*!
