@@ -962,7 +962,7 @@ namespace RTC
   {
     addSerializer<CameraImage, ROS2CameraImageData>("ros2:sensor_msgs/Image");
 
-    GlobalFastRTPSMessageInfoList::
+    ROS2DDSMessageInfoList::
             instance().addInfo("ros2:sensor_msgs/Image",
             new ROS2MessageInfo<sensor_msgs::msg::Image >());
   }

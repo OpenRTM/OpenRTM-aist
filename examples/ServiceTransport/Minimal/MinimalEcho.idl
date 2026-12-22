@@ -1,0 +1,29 @@
+/*!
+ * @file MinimalEcho.idl
+ * @if jp
+ * @brief 最小構成のEchoサービス定義
+ * @else
+ * @brief Minimal Echo service definition.
+ * @endif
+ */
+module Minimal
+{
+  /*!
+   * @if jp
+   * @brief 文字列をそのまま受け渡す最小サービス
+   * @else
+   * @brief Minimal service exchanging string values.
+   * @endif
+   */
+  interface EchoService
+  {
+    /*!
+     * @if jp
+     * @brief 文字列を渡して応答文字列を取得する
+     * @else
+     * @brief Submit a string and obtain its response.
+     * @endif
+     */
+    string echo(in string value);
+  };
+};

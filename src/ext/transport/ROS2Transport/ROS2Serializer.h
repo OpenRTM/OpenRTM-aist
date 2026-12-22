@@ -33,7 +33,11 @@
 
 #include <fastcdr/FastBuffer.h>
 #include <fastcdr/Cdr.h>
+#ifdef OPENRTM_ROS2_FASTDDS
 #include <fastdds/rtps/common/SerializedPayload.hpp>
+#else
+#include <fastrtps/rtps/common/SerializedPayload.h>
+#endif
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -530,7 +534,11 @@ namespace RTC
       return true;
     }
 
+#ifdef OPENRTM_ROS2_FASTDDS
     eprosima::fastdds::rtps::SerializedPayload_t m_message;
+#else
+    eprosima::fastrtps::rtps::SerializedPayload_t m_message;
+#endif
   };
 
   template <class DataType>
@@ -779,7 +787,7 @@ namespace RTC
   {
     addSerializer<DataType, SerializerType>(marshalingtype);
 
-    GlobalFastRTPSMessageInfoList::
+    ROS2DDSMessageInfoList::
             instance().addInfo(marshalingtype,
             new ROS2MessageInfo<MessageType>());
   }

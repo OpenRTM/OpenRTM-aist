@@ -1,0 +1,29 @@
+/*!
+ * @file ServiceInterop.idl
+ * @if jp
+ * @brief ループバック相互運用用Echoサービス定義
+ * @else
+ * @brief Echo service definition for loopback interoperability.
+ * @endif
+ */
+module Interop
+{
+  /*!
+   * @if jp
+   * @brief ループバック相互運用で呼び出すEchoサービス
+   * @else
+   * @brief Echo service used for loopback interoperability.
+   * @endif
+   */
+  interface EchoService
+  {
+    /*!
+     * @if jp
+     * @brief 文字列を渡して応答文字列を取得する
+     * @else
+     * @brief Submit a string and obtain its response.
+     * @endif
+     */
+    string echo(in string value);
+  };
+};

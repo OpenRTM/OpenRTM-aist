@@ -1,0 +1,63 @@
+/*!
+ * @file RotateAbsoluteAction.idl
+ * @if jp
+ * @brief 両方向で共用するAction要求・通知インターフェース
+ * @else
+ * @brief Action command and notification interfaces shared by both directions.
+ * @endif
+ */
+module ROS2ActionInterop
+{
+  /*!
+   * @if jp
+   * @brief RTCの役割に依存しないAction実行要求
+   * @else
+   * @brief Action execution requests independent of the RTC role.
+   * @endif
+   */
+  interface RotateCommands
+  {
+    /*!
+     * @if jp
+     * @brief 処理を開始し開始可否を返す。UUIDとROS受理判断はアダプターが管理する
+     * @else
+     * @brief Start execution and report whether it started; adapters manage UUIDs and ROS admission.
+     * @endif
+     */
+    boolean rotate(in float theta);
+    /*!
+     * @if jp
+     * @brief 実行中の処理の停止を要求し受付可否を返す
+     * @else
+     * @brief Request cancellation of the current execution and return admission status.
+     * @endif
+     */
+    boolean cancel();
+  };
+  /*!
+   * @if jp
+   * @brief 実行中の処理の途中経過と最終結果を渡す
+   * @else
+   * @brief Deliver feedback and the terminal result of the current execution.
+   * @endif
+   */
+  interface RotateNotifications
+  {
+    /*!
+     * @if jp
+     * @brief 現在の処理の途中経過を渡す
+     * @else
+     * @brief Deliver feedback for the current execution.
+     * @endif
+     */
+    void feedback(in float remaining);
+    /*!
+     * @if jp
+     * @brief 終了状態4・5・6と結果を渡す。終了通知の後は通知しない
+     * @else
+     * @brief Deliver terminal status 4, 5, or 6 and its result; emit no further notifications afterward.
+     * @endif
+     */
+    void result(in long status, in float delta);
+  };
+};

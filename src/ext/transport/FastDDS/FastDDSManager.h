@@ -38,6 +38,16 @@
 #pragma warning(pop)
 #endif
 
+#if defined(_WIN32)
+#ifdef TRANSPORT_PLUGIN
+#define OPENRTM_FASTDDS_MANAGER_API __declspec(dllexport)
+#else
+#define OPENRTM_FASTDDS_MANAGER_API __declspec(dllimport)
+#endif
+#else
+#define OPENRTM_FASTDDS_MANAGER_API
+#endif
+
 namespace RTC
 {
     /*!
@@ -76,7 +86,7 @@ namespace RTC
          *
          * @endif
          */
-        FastDDSManager();
+        OPENRTM_FASTDDS_MANAGER_API FastDDSManager();
         /*!
          * @if jp
          * @brief コピーコンストラクタ
@@ -90,7 +100,7 @@ namespace RTC
          *
          * @endif
          */
-        FastDDSManager(const FastDDSManager &manager);
+        OPENRTM_FASTDDS_MANAGER_API FastDDSManager(const FastDDSManager &manager);
         /*!
          * @if jp
          * @brief デストラクタ
@@ -104,7 +114,7 @@ namespace RTC
          *
          * @endif
          */
-        ~FastDDSManager();
+        OPENRTM_FASTDDS_MANAGER_API ~FastDDSManager();
         /*!
          * @if jp
          * @brief マネージャ開始
@@ -117,7 +127,7 @@ namespace RTC
          *
          * @endif
          */
-        void start(coil::Properties& prop);
+        OPENRTM_FASTDDS_MANAGER_API void start(coil::Properties& prop);
         /*!
          * @if jp
          * @brief マネージャ終了
@@ -130,7 +140,7 @@ namespace RTC
          *
          * @endif
          */
-        void shutdown();
+        OPENRTM_FASTDDS_MANAGER_API void shutdown();
 
         /*!
          * @if jp
@@ -145,7 +155,7 @@ namespace RTC
          *
          * @endif
          */
-        eprosima::fastdds::dds::DomainParticipant *getParticipant();
+        OPENRTM_FASTDDS_MANAGER_API eprosima::fastdds::dds::DomainParticipant *getParticipant();
         /*!
          * @if jp
          * @brief 型の登録
@@ -161,7 +171,7 @@ namespace RTC
          *
          * @endif
          */
-        bool registerType(eprosima::fastdds::dds::TopicDataType* type);
+        OPENRTM_FASTDDS_MANAGER_API bool registerType(eprosima::fastdds::dds::TopicDataType* type);
         /*!
          * @if jp
          * @brief 指定名の型が登録済みかを判定する
@@ -177,7 +187,7 @@ namespace RTC
          *
          * @endif
          */
-        bool registeredType(const char* name);
+        OPENRTM_FASTDDS_MANAGER_API bool registeredType(const char* name);
         /*!
          * @if jp
          * @brief 型の登録解除
@@ -193,7 +203,7 @@ namespace RTC
          *
          * @endif
          */
-        bool unregisterType(const char* name);
+        OPENRTM_FASTDDS_MANAGER_API bool unregisterType(const char* name);
 
 
         /*!
@@ -210,7 +220,7 @@ namespace RTC
          *
          * @endif
          */
-        static FastDDSManager* init(coil::Properties &prop);
+        static OPENRTM_FASTDDS_MANAGER_API FastDDSManager* init(coil::Properties &prop);
         /*!
          * @if jp
          * @brief インスタンス取得
@@ -225,7 +235,7 @@ namespace RTC
          *
          * @endif
          */
-        static FastDDSManager& instance();
+        static OPENRTM_FASTDDS_MANAGER_API FastDDSManager& instance();
         /*!
          * @if jp
          * @brief FastDDSManagerが初期化されている場合に終了処理を呼び出す
@@ -239,7 +249,7 @@ namespace RTC
          *
          * @endif
          */
-        static void shutdown_global();
+        static OPENRTM_FASTDDS_MANAGER_API void shutdown_global();
         /*!
          * @if jp
          * @brief XMLファイルが設定済みかを判定
@@ -254,7 +264,7 @@ namespace RTC
          *
          * @endif
          */
-        bool xmlConfigured();
+        OPENRTM_FASTDDS_MANAGER_API bool xmlConfigured();
     private:
         /*!
          * @if jp
