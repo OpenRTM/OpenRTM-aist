@@ -138,3 +138,7 @@ RTCサーバー実装のcancelは計算を停止して通知ワーカーをjoin�
 Fibonacci・RotateAbsoluteの両方向で実ROSプロセスとの要求・通知・キャンセルを検証し、各方向でデータ通信中に10回の接続・切断を行う。
 RTC側の試験ログにある連番はテストの操作を区別するための値であり、ROS UUIDではない。
 データのQoSはBEST_EFFORTであり、全件到達・リアルタイム性・実機停止を保証する試験ではない。
+
+
+ビルド時の本体・omniORB依存情報はCMakeパッケージから取得する。
+[本体同時ビルド・別ビルドの共通手順](../../../docs/ServiceTransportBuild.md)を参照する。

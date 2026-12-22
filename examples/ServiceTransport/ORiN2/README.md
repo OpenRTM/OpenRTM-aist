@@ -120,7 +120,7 @@ service.orin.allow_motion: false
 
 ## ビルド
 
-ServiceTransportを含むOpenRTMを先にビルドする。Windows x64・omniORB 4.3.4・既存のRTC210_vc16_x64ライブラリを使う構成例：
+ServiceTransportを含むOpenRTMと同時にビルドするか、先にビルドした本体パッケージを使用する。Windows構成例：
 
 ```powershell
 $env:PYTHONPATH = "$ORB_ROOT/lib/python"
@@ -243,3 +243,7 @@ VRC License Toolでライセンス状態を確認する必要がある。
 `CaoTypeLibraryTests.cpp`はインストール済みCAO.exeのタイプライブラリをREGKIND_NONEで読む。
 SDKを起動・登録変更せず、AddController/AddRobot/Execute/Move/Speed/Halt等の宣言（呼び出し種別と入力型）を照合する。
 ライセンスなしで今回の環境でも実行できた。コントローラーが個々の指令を受理することや、到達性・実際の軌道までは証明しない。
+
+
+ビルド時の本体・omniORB依存情報はCMakeパッケージから取得する。
+[本体同時ビルド・別ビルドの共通手順](../../../docs/ServiceTransportBuild.md)を参照する。

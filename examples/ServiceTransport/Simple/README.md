@@ -54,7 +54,7 @@ RTC側がConsumerのポートを接続すると生成Providerが作られ、RTC�
 
 ## ビルドと実行
 
-ServiceTransport機能を含むOpenRTMのビルド済みライブラリを使用する。WindowsのCMake設定は今回の環境（x64 / RTC210_vc16 / omniORB 4.3.4）向けである。
+ServiceTransport機能を含むOpenRTMのCMakeターゲットまたはパッケージを使用する。ライブラリ名・SDKバージョンは本体の検出結果から取得する。
 
 ```powershell
 $env:PYTHONPATH = "$ORB_ROOT/lib/python"
@@ -93,3 +93,7 @@ Disconnected: generated Provider and Consumer destroyed
 `rtm/ServiceTransportSupport.h`の`RTC::ServiceProviderBase<Servant>`でPOA登録と所有権を管理する。Consumerがあるアダプターは`RTC::ServiceConsumerBase<Interface>`でRTC参照を管理する。通信方式固有の受付停止・処理完了待ちはアダプター側に残す。詳細は`docs/ServiceTransport.md`を参照する。
 
 より単純な例として、外部通信なしのProviderと周期スレッドを持つConsumerを`../Minimal`に追加した。Loopbackの実装と動作は維持している。
+
+
+ビルド時の本体・omniORB依存情報はCMakeパッケージから取得する。
+[本体同時ビルド・別ビルドの共通手順](../../../docs/ServiceTransportBuild.md)を参照する。

@@ -207,3 +207,7 @@ CMakeでインストール済み拡張を使う場合は、OpenRTMとROS2Transpo
 `OPENRTM_INCLUDE_DIRS`と`ROS2TRANSPORT_INCLUDE_DIRS`をincludeパスへ追加し、
 `OPENRTM_LIBRARIES`と`ROS2TRANSPORT_LIBRARIES`をリンクする。
 ROS2TRANSPORT_LIBRARIESには選択したDDSバックエンドとThreads::Threadsも含める。
+
+
+ビルド時の本体・omniORB依存情報はCMakeパッケージから取得する。
+[本体同時ビルド・別ビルドの共通手順](../../../docs/ServiceTransportBuild.md)を参照する。

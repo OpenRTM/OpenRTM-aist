@@ -66,7 +66,7 @@ cmake --build build/minimal-service --parallel 3
 ./build/minimal-service/MinimalServiceDemo ./build/minimal-service/MinimalServiceTransport.so
 ```
 
-WindowsのCMake設定は既存サンプル同様、x64・RTC210_vc16・omniORB 4.3.4向けである。
+Windowsのライブラリ名とSDKバージョンは本体パッケージから取得する。
 `ORB_ROOT`とomniidlの`PYTHONPATH`を指定し、Release構成でビルドする。
 RTC/RTCSkel/omniORBのDLLをPATHへ追加してから次を実行する。
 
@@ -87,3 +87,7 @@ Periodic Consumer stopped
 ```
 
 単体テストのソースと登録は本体に置かず、`openrtm-test/ServiceTransport/Adapters/Minimal`で管理する。
+
+
+ビルド時の本体・omniORB依存情報はCMakeパッケージから取得する。
+[本体同時ビルド・別ビルドの共通手順](../../../docs/ServiceTransportBuild.md)を参照する。
