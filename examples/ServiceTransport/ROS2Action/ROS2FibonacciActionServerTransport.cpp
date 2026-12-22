@@ -23,7 +23,7 @@ struct Traits
   using Goal=std::int32_t;
   using Feedback=ROS2ActionInterop::IntSequence;
   using Result=ROS2ActionInterop::IntSequence;
-  using Commands=ROS2ActionInterop::FibonacciServerCommands;
+  using Commands=ROS2ActionInterop::FibonacciCommands;
   using Servant=Notifications;
   static constexpr const char* actionType="action_tutorials_interfaces::action::dds_::Fibonacci_";
   /*!
@@ -44,12 +44,12 @@ struct Traits
   static bool validGoal(const Goal& goal) {return goal>=1 && goal<=46;}
   /*!
    * @if jp
-   * @brief RTCへゴールの受理判断を依頼する
+   * @brief RTCへ処理の開始を依頼する
    * @else
-   * @brief Ask RTC whether to accept a goal.
+   * @brief Request execution startup from RTC.
    * @endif
    */
-  static bool accept(typename Commands::_ptr_type target,const char* id,const Goal& value) {return target->accept(id,value);}
+  static bool start(typename Commands::_ptr_type target,const Goal& value) {return target->send_goal(value);}
   /*!
    * @if jp
    * @brief RTCへキャンセルを依頼する
@@ -57,7 +57,7 @@ struct Traits
    * @brief Ask RTC to cancel a goal.
    * @endif
    */
-  static bool cancel(typename Commands::_ptr_type target,const char* id) {return target->cancel(id);}
+  static bool cancel(typename Commands::_ptr_type target) {return target->cancel();}
   /*!
    * @if jp
    * @brief 整数列をCDRへ書く
@@ -99,8 +99,8 @@ public:
    * @brief Send RTC feedback to ROS clients.
    * @endif
    */
-  void feedback(const char* id,const ROS2ActionInterop::IntSequence& values) override
-  {state->publishFeedback(id,values);}
+  void feedback(const ROS2ActionInterop::IntSequence& values) override
+  {state->publishFeedback(values);}
   /*!
    * @if jp
    * @brief RTCの最終結果をROSクライアントへ返す
@@ -108,8 +108,8 @@ public:
    * @brief Return RTC terminal results to ROS clients.
    * @endif
    */
-  void result(const char* id,CORBA::Long status,const ROS2ActionInterop::IntSequence& values) override
-  {if(status<4 || status>6) {throw CORBA::BAD_PARAM();}state->finish(id,static_cast<std::int8_t>(status),values);}
+  void result(CORBA::Long status,const ROS2ActionInterop::IntSequence& values) override
+  {if(status<4 || status>6) {throw CORBA::BAD_PARAM();}state->finish(static_cast<std::int8_t>(status),values);}
 };
 using Provider=ROS2Action::ServerProvider<Traits>;
 using Consumer=ROS2Action::ServerConsumer<Traits>;
@@ -131,6 +131,6 @@ extern "C" ACTION_EXPORT void ROS2FibonacciActionServerTransportInit(RTC::Manage
   RTC::DDSServiceEndpoint::initialize(*manager);
   RTC::ServiceProviderFactory::instance().addFactory("ros2_action_server:ROS2ActionInterop::FibonacciNotifications",
     coil::Creator<RTC::ServiceProvider,Provider>,coil::Destructor<RTC::ServiceProvider,Provider>);
-  RTC::ServiceConsumerFactory::instance().addFactory("ros2_action_server:ROS2ActionInterop::FibonacciServerCommands",
+  RTC::ServiceConsumerFactory::instance().addFactory("ros2_action_server:ROS2ActionInterop::FibonacciCommands",
     coil::Creator<RTC::ServiceConsumer,Consumer>,coil::Destructor<RTC::ServiceConsumer,Consumer>);
 }

@@ -40,7 +40,7 @@ int main(int argc, char** argv)
     PortableServer::Servant_var<FibonacciActionServer> server = new FibonacciActionServer;
     RTC::CorbaPort port("action");
     port.registerConsumer("notifications", "ROS2ActionInterop::FibonacciNotifications", server->notifications);
-    port.registerProvider("commands", "ROS2ActionInterop::FibonacciServerCommands", *server);
+    port.registerProvider("commands", "ROS2ActionInterop::FibonacciCommands", *server);
     port.activateInterfaces();
     RTC::ConnectorProfile profile;
     profile.name = "fibonacci"; profile.connector_id = ""; profile.ports.length(0);
@@ -60,7 +60,7 @@ int main(int argc, char** argv)
   catch (const CORBA::Exception& error) { std::cerr << error._name() << std::endl; result = 1; }
   catch (const std::exception& error) { std::cerr << error.what() << std::endl; result = 1; }
   RTC::ServiceProviderFactory::instance().removeFactory("ros2_action_server:ROS2ActionInterop::FibonacciNotifications");
-  RTC::ServiceConsumerFactory::instance().removeFactory("ros2_action_server:ROS2ActionInterop::FibonacciServerCommands");
+  RTC::ServiceConsumerFactory::instance().removeFactory("ros2_action_server:ROS2ActionInterop::FibonacciCommands");
   // All ports and factory callbacks are gone before Manager unloads the module.
   RTC::Manager::terminate(); manager->join();
   return result;

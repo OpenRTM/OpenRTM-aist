@@ -1,9 +1,9 @@
 /*!
  * @file FibonacciAction.idl
  * @if jp
- * @brief Fibonacci ActionのRTC要求・通知インターフェース
+ * @brief 両方向で共用するAction要求・通知インターフェース
  * @else
- * @brief RTC command and notification interfaces for the Fibonacci action.
+ * @brief Action command and notification interfaces shared by both directions.
  * @endif
  */
 module ROS2ActionInterop
@@ -11,82 +11,54 @@ module ROS2ActionInterop
   typedef sequence<long> IntSequence;
   /*!
    * @if jp
-   * @brief RTCクライアントがFibonacci要求を送るインターフェース
+   * @brief RTCの役割に依存しないAction実行要求
    * @else
-   * @brief Interface used by an RTC client to submit Fibonacci goals.
+   * @brief Action execution requests independent of the RTC role.
    * @endif
    */
   interface FibonacciCommands
   {
     /*!
      * @if jp
-     * @brief Fibonacciゴールを送信して受理されたUUIDを返す
+     * @brief 処理を開始し開始可否を返す。UUIDとROS受理判断はアダプターが管理する
      * @else
-     * @brief Submit a Fibonacci goal and return its accepted UUID.
+     * @brief Start execution and report whether it started; adapters manage UUIDs and ROS admission.
      * @endif
      */
-    string send_goal(in long order);
+    boolean send_goal(in long order);
     /*!
      * @if jp
-     * @brief 指定したUUIDの停止を要求して受付可否を返す
+     * @brief 実行中の処理の停止を要求し受付可否を返す
      * @else
-     * @brief Request cancellation of a UUID and return whether it was accepted.
+     * @brief Request cancellation of the current execution and return admission status.
      * @endif
      */
-    boolean cancel(in string goal_id);
+    boolean cancel();
   };
   /*!
    * @if jp
-   * @brief UUIDに対応するFibonacci途中経過と結果の通知
+   * @brief 実行中の処理の途中経過と最終結果を渡す
    * @else
-   * @brief Fibonacci feedback and result notifications correlated by UUID.
+   * @brief Deliver feedback and the terminal result of the current execution.
    * @endif
    */
   interface FibonacciNotifications
   {
     /*!
      * @if jp
-     * @brief UUIDに対応する途中経過を通知する
+     * @brief 現在の処理の途中経過を渡す
      * @else
-     * @brief Report feedback for the corresponding UUID.
+     * @brief Deliver feedback for the current execution.
      * @endif
      */
-    void feedback(in string goal_id, in IntSequence partial_sequence);
-    // ROS 2 GoalStatus: SUCCEEDED=4, CANCELED=5, ABORTED=6, UNKNOWN=0.
+    void feedback(in IntSequence partial_sequence);
     /*!
      * @if jp
-     * @brief UUIDに対応する終了状態と結果を通知する
+     * @brief 終了状態4・5・6と結果を渡す。終了通知の後は通知しない
      * @else
-     * @brief Report terminal status and results for the corresponding UUID.
+     * @brief Deliver terminal status 4, 5, or 6 and its result; emit no further notifications afterward.
      * @endif
      */
-    void result(in string goal_id, in long status, in IntSequence values);
-  };
-  // RTC implements this interface when acting as the Action server.
-  /*!
-   * @if jp
-   * @brief RTCサーバーがゴール受理とキャンセルを実装するインターフェース
-   * @else
-   * @brief Interface implementing goal admission and cancellation on the RTC server.
-   * @endif
-   */
-  interface FibonacciServerCommands
-  {
-    /*!
-     * @if jp
-     * @brief UUIDと次数から実行可否を判断し非同期計算を開始する
-     * @else
-     * @brief Decide whether to admit a UUID and order and start asynchronous computation.
-     * @endif
-     */
-    boolean accept(in string goal_id, in long order);
-    /*!
-     * @if jp
-     * @brief 指定したUUIDの停止を要求して受付可否を返す
-     * @else
-     * @brief Request cancellation of a UUID and return whether it was accepted.
-     * @endif
-     */
-    boolean cancel(in string goal_id);
+    void result(in long status, in IntSequence values);
   };
 };

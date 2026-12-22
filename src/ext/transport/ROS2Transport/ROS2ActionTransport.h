@@ -331,13 +331,13 @@ public:
    * @brief Confirm cancellation acceptance for the specified goal.
    * @endif
    */
-  bool cancel(const std::string& id, std::chrono::milliseconds timeout)
+  bool cancel(std::chrono::milliseconds timeout)
   {
     std::lock_guard<std::mutex> serial(commandMutex);
     UUID uuid;
     {
       std::lock_guard<std::mutex> guard(mutex);
-      if (!accepting.load() || !pending || pending->done || goalId(pending->uuid) != id) { return false; }
+      if (!accepting.load() || !pending || pending->done) { return false; }
       uuid = pending->uuid;
     }
     auto data = call(cancellations, encode(Request::Cancel, uuid), timeout);
@@ -450,7 +450,7 @@ private:
           auto values = Traits::readFeedback(decoded.cdr);
           bool valid;
           { std::lock_guard<std::mutex> guard(mutex); valid = pending && pending->live && !pending->done && pending->uuid == uuid; }
-          if (valid) { auto id = goalId(uuid); enqueue([id, values](auto object) { Traits::notifyFeedback(object, id.c_str(), values); }); }
+          if (valid) { enqueue([values](auto object) { Traits::notifyFeedback(object, values); }); }
         }
         RTC::DDSServiceIdentity identity;
         if (results.take(data, identity, std::chrono::milliseconds(0)))
@@ -466,10 +466,9 @@ private:
             std::int8_t status = 0;
             decoded.cdr >> status;
             auto values = Traits::readResult(decoded.cdr);
-            auto id = goalId(current->uuid);
-            enqueue([this, current, id, values, status](auto object) {
+            enqueue([this, current, values, status](auto object) {
               { std::lock_guard<std::mutex> guard(mutex); current->done = true; }
-              Traits::notifyResult(object, id.c_str(), status, values);
+              Traits::notifyResult(object, status, values);
             });
           }
         }
@@ -552,14 +551,15 @@ public:
 protected:
   /*!
    * @if jp
-   * @brief 型固有のゴールを送信し、呼び出し側所有のUUID文字列を返す
+   * @brief 型固有のゴールを送りUUIDを内部に保持して受理可否を返す
    * @else
-   * @brief Submit a typed goal and return a caller-owned UUID string.
+   * @brief Submit a typed goal, retain its UUID internally, and return admission status.
    * @endif
    */
-  char* sendGoal(const typename Traits::Goal& goal)
+  CORBA::Boolean sendGoal(const typename Traits::Goal& goal)
   {
-    try { return CORBA::string_dup(state->send(goal, timeout).c_str()); }
+    try { state->send(goal, timeout); return true; }
+    catch (const CORBA::BAD_PARAM&) { return false; }
     catch (const CORBA::Exception&) { throw; }
     catch (const std::exception& error)
     { std::cerr << "Action send: " << error.what() << std::endl; throw CORBA::COMM_FAILURE(); }
@@ -571,9 +571,9 @@ protected:
    * @brief Send a common cancellation request and translate transport exceptions.
    * @endif
    */
-  CORBA::Boolean cancelGoal(const char* id)
+  CORBA::Boolean cancelGoal()
   {
-    try { return state->cancel(id, timeout); }
+    try { return state->cancel(timeout); }
     catch (const CORBA::Exception&) { throw; }
     catch (const std::exception& error)
     { std::cerr << "Action cancel: " << error.what() << std::endl; throw CORBA::COMM_FAILURE(); }
@@ -728,6 +728,7 @@ class ServerSession
   typename Interface::_var_type target;
   std::mutex mutex;
   std::map<std::string, GoalState> entries;
+  std::string activeKey;
   std::thread worker;
   std::atomic<bool> running{false};
   bool commandClaimed{false}, notificationClaimed{false};
@@ -797,7 +798,7 @@ public:
     {
       std::vector<std::string> active;
       {std::lock_guard<std::mutex> guard(mutex);for(const auto& item:entries) {if(item.second.status<4) {active.push_back(item.first);}}}
-      for(const auto& id:active) {try {Traits::cancel(target.in(),id.c_str());} catch(...) {}}
+      if(!active.empty()) {try {Traits::cancel(target.in());} catch(...) {}}
     }
     std::lock_guard<std::mutex> guard(mutex);
     try
@@ -813,7 +814,7 @@ public:
       publishStatus();
     }
     catch(...) {}
-    entries.clear(); target=Interface::_nil();
+    entries.clear(); activeKey.clear(); target=Interface::_nil();
   }
   /*!
    * @if jp
@@ -822,10 +823,10 @@ public:
    * @brief Publish RTC feedback for the corresponding goal.
    * @endif
    */
-  void publishFeedback(const std::string& id,const typename Traits::Feedback& value)
+  void publishFeedback(const typename Traits::Feedback& value)
   {
     std::lock_guard<std::mutex> guard(mutex);
-    auto found=entries.find(id);
+    auto found=entries.find(activeKey);
     if(!running || found==entries.end() || found->second.status>=4) {throw CORBA::BAD_INV_ORDER();}
     auto data=encode(found->second.uuid,[&](auto& cdr){Traits::writeFeedback(cdr,value);});
     if(!feedback.write(data)) {throw CORBA::COMM_FAILURE();}
@@ -837,11 +838,11 @@ public:
    * @brief Retain the RTC terminal result and reply to pending result requests.
    * @endif
    */
-  void finish(const std::string& id,std::int8_t code,const Result& value)
+  void finish(std::int8_t code,const Result& value)
   {
     if(code<4 || code>6) {throw CORBA::BAD_PARAM();}
     std::lock_guard<std::mutex> guard(mutex);
-    auto found=entries.find(id);
+    auto found=entries.find(activeKey);
     if(!running || found==entries.end() || found->second.status>=4) {throw CORBA::BAD_INV_ORDER();}
     found->second.status=code; found->second.result=value;
     replyResults(found->second);publishStatus();
@@ -890,9 +891,9 @@ private:
   {for(const auto& identity:goal.waiting) {replyResult(goal,identity);} goal.waiting.clear();}
   /*!
    * @if jp
-   * @brief ゴールを検証してRTCへ受理判断を委譲する
+   * @brief ゴールの受理を内部で判断してRTCへ実行を依頼する
    * @else
-   * @brief Validate a goal and ask the RTC implementation to accept it.
+   * @brief Decide goal admission internally and request RTC execution.
    * @endif
    */
   void accept(RTC::ByteData& data,const RTC::DDSServiceIdentity& identity)
@@ -912,18 +913,23 @@ private:
         const auto sec=std::chrono::duration_cast<std::chrono::seconds>(now);
         candidate.seconds=static_cast<std::int32_t>(sec.count());
         candidate.nanos=static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now-sec).count());
-        entries[id]=candidate;accepted=true;
+        candidate.status=2;entries[id]=candidate;activeKey=id;accepted=true;
       }
-    }
-    if(accepted)
-    {
-      try {accepted=Traits::accept(target.in(),id.c_str(),value);} catch(...) {accepted=false;}
-      std::lock_guard<std::mutex> guard(mutex);
-      if(!accepted) {entries.erase(id);}
-      else {auto& goal=entries.at(id);if(goal.status==1) {goal.status=2;}candidate=goal;publishStatus();}
     }
     auto response=payload([&](auto& cdr){cdr << accepted << (accepted?candidate.seconds:0) << (accepted?candidate.nanos:0U);});
     goals.reply(response,identity);
+    if(accepted)
+    {
+      {std::lock_guard<std::mutex> guard(mutex);publishStatus();}
+      bool started=false;
+      try {started=Traits::start(target.in(),value);} catch(...) {}
+      // Application startup failure is an execution failure, not ROS admission rejection.
+      if(!started)
+      {
+        std::lock_guard<std::mutex> guard(mutex);auto& goal=entries.at(id);
+        if(goal.status<4) {goal.status=6;goal.result=Result{};replyResults(goal);publishStatus();}
+      }
+    }
   }
   /*!
    * @if jp
@@ -970,7 +976,7 @@ private:
     std::vector<GoalState> accepted;
     for(const auto& key:selected)
     {
-      bool ok=false;try {ok=Traits::cancel(target.in(),key.c_str());} catch(...) {}
+      bool ok=false;try {ok=Traits::cancel(target.in());} catch(...) {}
       std::lock_guard<std::mutex> guard(mutex);auto& goal=entries.at(key);
       if(ok) {if(goal.status<4) {goal.status=3;}accepted.push_back(goal);}
     }

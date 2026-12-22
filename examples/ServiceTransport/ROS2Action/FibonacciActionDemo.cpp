@@ -40,9 +40,9 @@ public:
    * @brief Display intermediate ROS feedback.
    * @endif
    */
-  void feedback(const char* id, const ROS2ActionInterop::IntSequence& values) override
+  void feedback(const ROS2ActionInterop::IntSequence& values) override
   {
-    std::cout << "feedback " << id << ":";
+    std::cout << "feedback:";
     for (CORBA::ULong i = 0; i < values.length(); ++i) { std::cout << ' ' << values[i]; }
     std::cout << std::endl;
   }
@@ -53,9 +53,9 @@ public:
    * @brief Display the ROS result and wake the waiting caller.
    * @endif
    */
-  void result(const char* id, CORBA::Long code, const ROS2ActionInterop::IntSequence& values) override
+  void result(CORBA::Long code, const ROS2ActionInterop::IntSequence& values) override
   {
-    std::cout << "result " << id << " status=" << code << ":";
+    std::cout << "result status=" << code << ":";
     for (CORBA::ULong i = 0; i < values.length(); ++i) { std::cout << ' ' << values[i]; }
     std::cout << std::endl;
     std::lock_guard<std::mutex> guard(mutex);
@@ -99,8 +99,8 @@ int main(int argc, char** argv)
     options["service.action_pair"] = "demo_action";
     NVUtil::copyFromProperties(profile.properties, options);
     if (port.connect(profile) != RTC::RTC_OK) { throw std::runtime_error("connect failed"); }
-    CORBA::String_var id = commands->send_goal(5);
-    std::cout << "accepted " << id.in() << std::endl;
+    if (!commands->send_goal(5)) { throw std::runtime_error("request rejected"); }
+    std::cout << "accepted" << std::endl;
     {
       std::unique_lock<std::mutex> guard(notifications->mutex);
       if (!notifications->changed.wait_for(guard, std::chrono::seconds(30), [&] { return notifications->finished; }))

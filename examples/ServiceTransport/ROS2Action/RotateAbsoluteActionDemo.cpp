@@ -40,9 +40,9 @@ public:
    * @brief Display intermediate ROS feedback.
    * @endif
    */
-  void feedback(const char* id, CORBA::Float value) override
+  void feedback(CORBA::Float value) override
   {
-    std::cout << "feedback " << id << ":";
+    std::cout << "feedback:";
     std::cout << ' ' << value;
     std::cout << std::endl;
   }
@@ -53,9 +53,9 @@ public:
    * @brief Display the ROS result and wake the waiting caller.
    * @endif
    */
-  void result(const char* id, CORBA::Long code, CORBA::Float value) override
+  void result(CORBA::Long code, CORBA::Float value) override
   {
-    std::cout << "result " << id << " status=" << code << ":";
+    std::cout << "result status=" << code << ":";
     std::cout << ' ' << value;
     std::cout << std::endl;
     std::lock_guard<std::mutex> guard(mutex);
@@ -99,8 +99,8 @@ int main(int argc, char** argv)
     options["service.action_pair"] = "demo_rotation";
     NVUtil::copyFromProperties(profile.properties, options);
     if (port.connect(profile) != RTC::RTC_OK) { throw std::runtime_error("connect failed"); }
-    CORBA::String_var id = commands->rotate(1.25f);
-    std::cout << "accepted " << id.in() << std::endl;
+    if (!commands->rotate(1.25f)) { throw std::runtime_error("request rejected"); }
+    std::cout << "accepted" << std::endl;
     {
       std::unique_lock<std::mutex> guard(notifications->mutex);
       if (!notifications->changed.wait_for(guard, std::chrono::seconds(30), [&] { return notifications->finished; }))

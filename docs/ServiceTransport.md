@@ -735,7 +735,14 @@ Action共通処理は[ROS2ActionTransport.h](../src/ext/transport/ROS2Transport/
 
 
 RTCをROS 2 Actionサーバーにする逆方向のアダプターも追加した。
-`service.interface_type=ros2_action_server`で、生成ConsumerがRTC Providerの受理・キャンセル操作を呼び、
+`service.interface_type=ros2_action_server`で、生成ConsumerがRTC Providerの実行要求・キャンセル操作を呼び、
 RTC Consumerは生成Providerへフィードバック・結果を渡す。
 共通の`ServerSession`がゴール状態・結果待ち・DDS要求応答・通知を管理する。
 設定とデモは[Actionサンプル](../examples/ServiceTransport/ROS2Action/README.md)を参照する。
+
+
+ActionのRTCインターフェースは両方向で共通化した。FibonacciはFibonacciCommandsとFibonacciNotifications、
+RotateAbsoluteはRotateCommandsとRotateNotificationsを使う。サーバー専用Commandsは不要となった。
+UUIDはRTC引数・返値から除き、アダプター内部で生成・照合・保存する。サーバー側のROS受理判断もアダプター内部で行う。
+RTCが処理を開始できない場合は、受理済みゴールをABORTEDとして終了する。
+1ペアの同時実行は1件に制限し、UUID付きの旧IDLを使うRTCはスタブ再生成・再ビルドが必要となる。

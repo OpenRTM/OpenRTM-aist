@@ -1,63 +1,63 @@
 /*!
  * @file RotateAbsoluteAction.idl
  * @if jp
- * @brief RotateAbsolute ActionのRTC要求・通知インターフェース
+ * @brief 両方向で共用するAction要求・通知インターフェース
  * @else
- * @brief RTC command and notification interfaces for the RotateAbsolute action.
+ * @brief Action command and notification interfaces shared by both directions.
  * @endif
  */
 module ROS2ActionInterop
 {
   /*!
    * @if jp
-   * @brief RTCクライアントが回転要求を送るインターフェース
+   * @brief RTCの役割に依存しないAction実行要求
    * @else
-   * @brief Interface used by an RTC client to submit rotation goals.
+   * @brief Action execution requests independent of the RTC role.
    * @endif
    */
   interface RotateCommands
   {
     /*!
      * @if jp
-     * @brief ラジアン単位の回転ゴールを送りUUIDを返す
+     * @brief 処理を開始し開始可否を返す。UUIDとROS受理判断はアダプターが管理する
      * @else
-     * @brief Submit a rotation goal in radians and return its UUID.
+     * @brief Start execution and report whether it started; adapters manage UUIDs and ROS admission.
      * @endif
      */
-    string rotate(in float theta);
+    boolean rotate(in float theta);
     /*!
      * @if jp
-     * @brief 指定したUUIDの停止を要求して受付可否を返す
+     * @brief 実行中の処理の停止を要求し受付可否を返す
      * @else
-     * @brief Request cancellation of a UUID and return whether it was accepted.
+     * @brief Request cancellation of the current execution and return admission status.
      * @endif
      */
-    boolean cancel(in string goal_id);
+    boolean cancel();
   };
   /*!
    * @if jp
-   * @brief 回転Actionの途中経過と結果の通知
+   * @brief 実行中の処理の途中経過と最終結果を渡す
    * @else
-   * @brief Rotation action feedback and result notifications.
+   * @brief Deliver feedback and the terminal result of the current execution.
    * @endif
    */
   interface RotateNotifications
   {
     /*!
      * @if jp
-     * @brief UUIDに対応する途中経過を通知する
+     * @brief 現在の処理の途中経過を渡す
      * @else
-     * @brief Report feedback for the corresponding UUID.
+     * @brief Deliver feedback for the current execution.
      * @endif
      */
-    void feedback(in string goal_id, in float remaining);
+    void feedback(in float remaining);
     /*!
      * @if jp
-     * @brief UUIDに対応する終了状態と結果を通知する
+     * @brief 終了状態4・5・6と結果を渡す。終了通知の後は通知しない
      * @else
-     * @brief Report terminal status and results for the corresponding UUID.
+     * @brief Deliver terminal status 4, 5, or 6 and its result; emit no further notifications afterward.
      * @endif
      */
-    void result(in string goal_id, in long status, in float delta);
+    void result(in long status, in float delta);
   };
 };

@@ -67,8 +67,8 @@ struct Traits
    * @brief Notify the RTC provider of feedback.
    * @endif
    */
-  static void notifyFeedback(ROS2ActionInterop::RotateNotifications_ptr target, const char* id, const float& value)
-  { target->feedback(id, value); }
+  static void notifyFeedback(ROS2ActionInterop::RotateNotifications_ptr target, const float& value)
+  { target->feedback(value); }
   /*!
    * @if jp
    * @brief RTC Providerへ完了結果を通知する
@@ -76,8 +76,8 @@ struct Traits
    * @brief Notify the RTC provider of the final result.
    * @endif
    */
-  static void notifyResult(ROS2ActionInterop::RotateNotifications_ptr target, const char* id, std::int8_t status, const float& value)
-  { target->result(id, status, value); }
+  static void notifyResult(ROS2ActionInterop::RotateNotifications_ptr target, std::int8_t status, const float& value)
+  { target->result(status, value); }
 };
 /*!
  * @if jp
@@ -98,7 +98,7 @@ public:
    * @brief Pass the RTC request to common action submission.
    * @endif
    */
-  char* rotate(CORBA::Float theta) override { return this->sendGoal(theta); }
+  CORBA::Boolean rotate(CORBA::Float theta) override { return this->sendGoal(theta); }
   /*!
    * @if jp
    * @brief RTCのキャンセルを共通処理へ渡す
@@ -106,7 +106,7 @@ public:
    * @brief Pass RTC cancellation to the common implementation.
    * @endif
    */
-  CORBA::Boolean cancel(const char* id) override { return this->cancelGoal(id); }
+  CORBA::Boolean cancel() override { return this->cancelGoal(); }
 };
 using Provider = ROS2Action::Provider<Traits>;
 using Consumer = ROS2Action::Consumer<Traits>;

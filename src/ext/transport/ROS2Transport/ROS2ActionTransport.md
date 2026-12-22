@@ -1,145 +1,150 @@
-# ROS 2 Actionアダプター共通処理
+# ROS 2 Action共通アダプター
 
-`ROS2ActionTransport.h`はActionクライアントの通信・状態管理を共通化するヘッダーである。
-ROS2Transportのデータ通信構造は変更せず、選択したFastDDSTransportまたはFastRTPSTransportのDDS参加者を共有する。
-rclcpp、RMW、ROSノードは使用しない。C++17とFast CDRが必要となる。
+`ROS2ActionTransport.h`はActionの型に依存しないクライアント・サーバー処理を提供する。
+FastDDSTransport（DDS 3）またはFastRTPSTransport（DDS 2）の参加者をROS2Transportと共有し、rclcpp・RMW・ROSノードは使用しない。
+C++17とFast CDRを使用する。通信バックエンドはホストとアダプターで一致させる。
 
-## クラス構成
+## 共用するRTCインターフェース
+
+サーバー側・クライアント側で同じ2個のインターフェースを使用する。
+
+| Action | 要求インターフェース | 通知インターフェース |
+| --- | --- | --- |
+| Fibonacci | `boolean send_goal(long order)`、`boolean cancel()` | `feedback(IntSequence)`、`result(long status, IntSequence)` |
+| RotateAbsolute | `boolean rotate(float theta)`、`boolean cancel()` | `feedback(float remaining)`、`result(long status, float delta)` |
+
+UUIDはRTCの引数・返値に含めない。1ペアの実行中処理は1件に制限し、現在の要求と通知を対応付ける。
+クライアントでは内部でUUIDを生成し、受信UUIDとDDS要求IDを照合してRTCへ通知する。
+サーバーでは受信UUID・時刻・型固有の検証・重複・実行中状態を用いて、アダプター自身が受理・拒否を判断する。
+受理後にRTCの共通要求操作を呼ぶ。RTC側の処理開始がfalseまたは例外なら、ROSへABORTED=6と既定値の結果を返す。
+この場合、受理済みゴールを拒否に変更しない。
+
+既存のUUID付きIDLから署名が変わるため、omniidlによるスタブ再生成と利用RTC・モジュールの再ビルドが必要となる。
+`FibonacciServerCommands`と`RotateServerCommands`は廃止した。通常のCORBAポート間接続方式は変更しない。
+
+## 構成
 
 ```mermaid
 classDiagram
-  class Session~Traits~ {
-    send(goal, timeout)
-    cancel(id, timeout)
-    start(target)
-    stop()
-  }
-  class CommandServant~Traits_Skeleton~ {
-    sendGoal(goal)
-    cancelGoal(id)
-  }
+  class Session~Traits~
+  class ServerSession~Traits~
+  class CommandServant~Traits_Skeleton~
+  class ServerNotificationServant~Traits_Skeleton~
   class Provider~Traits~
   class Consumer~Traits~
-  class DDSServiceEndpoint
-  class DDSSubscriptionEndpoint
-  Provider --> CommandServant : 型付きServantを生成
-  CommandServant --> Session : 要求
-  Consumer --> Session : RTC通知先を登録
-  Session --> DDSServiceEndpoint : 受理・結果取得・キャンセル
-  Session --> DDSSubscriptionEndpoint : フィードバック
+  class ServerProvider~Traits~
+  class ServerConsumer~Traits~
+  Provider --> CommandServant
+  CommandServant --> Session
+  Consumer --> Session
+  ServerProvider --> ServerNotificationServant
+  ServerNotificationServant --> ServerSession
+  ServerConsumer --> ServerSession
 ```
 
-共通SessionはUUID、DDS要求IDの照合、受理・キャンセル応答、結果取得、通知キュー、2つのワーカースレッド、停止・切断時の解放を担当する。
-CDRはXCDRv1であり、要求のバッファはペイロードに応じて拡張する。
+### RTCクライアント
 
-## 別のActionの追加手順
-
-1. RTC側の要求IDLと通知IDLを定義し、omniidlでスタブを生成する。
-2. Action固有の`Traits`と型付きの要求Servantを定義する。
-3. `ROS2Action::Provider<Traits>`と`ROS2Action::Consumer<Traits>`をファクトリへ登録する。
-4. モジュールをロードし、コネクタプロファイルでAction名と要求・通知のペアを指定する。
-
-`Traits`は次の型・値・関数を公開する。
-
-| メンバー | 契約 |
-| --- | --- |
-| `Goal` | 要求の型。構造体でもよい |
-| `Notifications` | omniORB生成の通知インターフェース型 |
-| `Servant` | 要求IDLのオペレーションを実装するServant型 |
-| `actionType` | DDS型名の接頭辞。例：`turtlesim::action::dds_::RotateAbsolute_` |
-| `validGoal(const Goal&)` | 型固有の妥当性検証。falseはBAD_PARAMとなる |
-| `writeGoal(Cdr&, const Goal&)` | UUIDの直後にゴール本体をシリアライズする |
-| `readFeedback(Cdr&)` | UUIDの後のフィードバック本体を復号して値を返す |
-| `readResult(Cdr&)` | 状態コードの後の結果本体を復号して値を返す |
-| `notifyFeedback(target, id, value)` | RTC通知Providerのオペレーションを呼ぶ |
-| `notifyResult(target, id, status, value)` | RTC通知Providerへ最終結果を渡す |
-
-フィードバックと結果は異なるC++型でもよい。返す値は通知キューへコピー可能である必要がある。
-文字列・配列・入れ子構造はActionのIDLと同じ順序・CDR表現で変換し、長さと値の検証は型固有の処理に実装する。
-ROSの生成型から変換コードを自動生成する機能ではない。
-
-要求Servantは`ROS2Action::CommandServant<Traits, POA_要求インターフェース>`を継承し、
-コンストラクターを`using Base::Base`で継承する。要求オペレーションから`sendGoal(goal)`、
-キャンセルから`cancelGoal(id)`を呼ぶ。共通クラスはUUID文字列の所有権処理と通信例外のCORBA例外への変換も担当する。
-`Servant`はProviderのインスタンス化までに完全な型にする。
-
-実装例：
-- [Fibonacci](../../../../examples/ServiceTransport/ROS2Action/ROS2FibonacciActionTransport.cpp)：整数列の通知
-- [RotateAbsolute](../../../../examples/ServiceTransport/ROS2Action/ROS2RotateAbsoluteActionTransport.cpp)：float32の要求・通知・結果
-
-上記リンクはソースツリー内の例である。実際の配置は`examples/ServiceTransport/ROS2Action`を参照する。
-
-## 設定とライフサイクル
-
-- `service.interface_type=ros2_action`
-- `service.endpoint`：`/`から始まるROS Action名
-- `service.action_pair`：同じ要求・通知で共有する識別子
-- `service.timeout_ms`：探索・応答待ちの上限（既定5000、1～60000）
-
-型ごとにペア識別子とAction名でSessionを共有する。同じ型・ペア・Action名に要求側または通知側を重複登録できない。
-接続時に生成し、通知側のactivateでワーカーを開始する。1ペアが同時に保持できるゴールは1つである。
-切断時は新規受付を止め、実行中ゴールのキャンセルを要求し、受信・通知ワーカーを終了して自分の端点のみを破棄する。
-DDS参加者とデータポートの通信は維持する。切断時のキャンセルは応答待ちをしないため、サーバー側の停止確認には明示的なcancelと結果通知を使う。
-RTC通知ハンドラーから同じポートを停止・切断してはならない。通知実装が戻らない場合は切断もその終了を待つ。
-
-
-## RTCをActionサーバーにする場合
-
-`ServerSession<Traits>`、`ServerProvider<Traits>`、`ServerConsumer<Traits>`を使用する。
-RTC側のインターフェースの向きはクライアント構成と逆になる。
+RTC Consumerが生成Providerの要求操作を呼ぶ。ROSサーバーから届いた通知は、生成ConsumerがRTC Providerへ渡す。
+`service.interface_type=ros2_action`を使用する。
 
 ```mermaid
 sequenceDiagram
-  participant ROS as ROS 2 ActionClient
-  participant SC as 生成ServerConsumer
-  participant RTC as RTC Provider
-  participant RC as RTC Consumer
-  participant SP as 生成ServerProvider
-  ROS->>SC: send_goal(UUID, goal)
-  SC->>RTC: accept(UUID, goal)
-  RTC-->>SC: 受理・拒否
-  SC-->>ROS: 受理応答
-  RC->>SP: feedback(UUID, value)
-  SP-->>ROS: feedback topic
-  ROS->>SC: get_result(UUID)
-  Note over SC: 結果が出るまで応答を保留
-  RC->>SP: result(UUID, status, value)
-  SP-->>ROS: get_result応答
-  ROS->>SC: cancel_goal(UUID)
-  SC->>RTC: cancel(UUID)
-  SC-->>ROS: キャンセル受付応答
+  participant RTC as RTC Consumer
+  participant A as クライアントアダプター
+  participant ROS as ROS Actionサーバー
+  participant N as RTC Provider
+  RTC->>A: send_goal(order) / rotate(theta)
+  A->>ROS: UUID付きsend_goal
+  ROS-->>A: 受理・拒否
+  A-->>RTC: boolean
+  ROS-->>A: UUID付きfeedback / result
+  A->>N: feedback(value) / result(status, value)
 ```
 
-サーバーTraitsは次を定義する。
+`Session`はUUID、受理・キャンセル応答、結果要求ID、受信ワーカーとRTC通知キューを管理する。
+要求操作は受理時true、不正入力・ROS拒否時falseを返す。
+停止中はBAD_INV_ORDER、同時要求・サーバー未発見はTRANSIENT、サービス応答時間切れはTIMEOUT、通信エラーはCOMM_FAILUREとなる。
+`cancel()`は現在の内部UUIDについてキャンセル受付を確認する。実際の終了はresultで確認する。
+
+### RTCサーバー
+
+ROSから届いた要求は生成ConsumerがRTC Providerへ渡す。
+RTC Consumerが生成Providerの通知操作を呼ぶと、アダプターが内部UUIDを付けてROSへ送信する。
+`service.interface_type=ros2_action_server`を使用する。
+
+```mermaid
+sequenceDiagram
+  participant ROS as ROS ActionClient
+  participant A as サーバーアダプター
+  participant RTC as RTC Provider
+  participant N as RTC Consumer
+  ROS->>A: UUID付きsend_goal
+  Note over A: 型・UUID・実行中状態から受理判断
+  A-->>ROS: 受理・拒否
+  A->>RTC: send_goal(order) / rotate(theta)
+  RTC-->>A: 処理開始の可否
+  N->>A: feedback(value)
+  A-->>ROS: 内部UUID付きfeedback
+  ROS->>A: get_result(UUID)
+  N->>A: result(status, value)
+  A-->>ROS: 対応するget_result応答
+```
+
+`ServerSession`はsend_goal・get_result・cancel_goal、UUIDと時刻によるキャンセル対象選択、
+フィードバック、TRANSIENT_LOCALのGoalStatusArray、保留中結果要求を処理する。
+完了結果は最大128件、1ゴールの保留中結果要求は最大128件とする。永続化や保持期限は保証しない。
+未保持UUIDの結果はUNKNOWN=0となる。
+
+## 新規ActionのTraits
+
+### クライアントTraits
 
 | メンバー | 契約 |
 | --- | --- |
-| `Goal`, `Feedback`, `Result` | ゴール・通知・結果の型。結果は既定構築可能であること |
-| `Commands` | RTCが実装する要求インターフェース |
+| `Goal` | ゴールのC++型 |
+| `Notifications` | RTC通知インターフェース |
+| `Servant` | 共通要求IDLを実装するServant |
+| `actionType` | DDS Action型の接頭辞 |
+| `validGoal(goal)` | 入力検証 |
+| `writeGoal(Cdr&, goal)` | UUIDの後のゴール本体を符号化 |
+| `readFeedback(Cdr&)`, `readResult(Cdr&)` | 型固有の通知・結果を復号 |
+| `notifyFeedback(target, value)` | UUIDを渡さずRTCへ通知 |
+| `notifyResult(target, status, value)` | UUIDを渡さずRTCへ結果通知 |
+
+要求Servantは`CommandServant<Traits, Skeleton>`を継承し、`sendGoal(goal)`と`cancelGoal()`へ委譲する。
+通知・結果の型はコピー可能である必要がある。配列・文字列の長さ検証はTraits側で行う。
+
+### サーバーTraits
+
+| メンバー | 契約 |
+| --- | --- |
+| `Goal`, `Feedback`, `Result` | 要求・通知・結果型。Resultは既定構築可能 |
+| `Commands` | クライアント側と同じRTC要求インターフェース |
 | `Servant` | RTC Consumerが呼ぶ通知Servant |
-| `actionType` | 標準ROS DDS Action型の接頭辞 |
-| `readGoal(Cdr&)`, `validGoal(goal)` | ゴールの復号と検証 |
-| `accept(target, id, goal)` | RTCに受理判断を依頼してboolを返す |
-| `cancel(target, id)` | RTCに停止を依頼して受付可否をboolで返す |
-| `writeFeedback(Cdr&, value)`, `writeResult(Cdr&, value)` | 型固有部分だけをCDRへ書く |
+| `actionType` | DDS Action型の接頭辞 |
+| `readGoal(Cdr&)`, `validGoal(goal)` | ゴールの復号・検証。受理判断は共通アダプター内 |
+| `start(target, goal)` | UUIDなしのRTC要求操作を呼び処理開始可否を返す |
+| `cancel(target)` | UUIDなしでRTC処理を停止する |
+| `writeFeedback(Cdr&, value)`, `writeResult(Cdr&, value)` | 型固有部分を符号化 |
 
 通知Servantは`ServerNotificationServant<Traits, Skeleton>`を継承し、
-`state->publishFeedback(id, value)`または`state->finish(id, status, value)`へ渡す。
-終了状態は成功4・キャンセル5・中止6のみを受け付ける。
+`state->publishFeedback(value)`、`state->finish(status, value)`へ委譲する。
+最終状態は成功4、キャンセル5、中止6である。
 
-受付・キャンセルのRTC操作は受信ワーカー上で呼ぶため、長時間の計算は別ワーカーへ委譲して直ちに戻る。
-同じコネクタをその操作内から切断しない。受理応答をfalseにする場合は計算を開始しない。
-`cancel`のtrueは停止依頼の受付であり、RTC側は計算停止後に状態5の結果を返す。
-Actionの実処理と安全な停止はRTC実装の責任である。
+## 設定・ライフサイクル
 
-共通処理はsend_goal・get_result・cancel_goal、UUID・時刻によるキャンセル対象選択、
-フィードバック、TRANSIENT_LOCALのGoalStatusArray、結果待ち応答の保留を提供する。
-1ペアにつき実行中ゴールは1件とし、結果は最大128件の有界キャッシュに保持する。永続化や期限保証はない。
-保持されていないUUIDの結果はUNKNOWN=0となる。1ゴールの保留中結果要求も最大128件とする。
-切断時はRTCへキャンセルを依頼し、保留中の結果要求へABORTED=6と既定値の結果を返して端点を解放する。
-切断時のネットワーク切断・相手停止による応答喪失を補償する機能はない。
-アプリケーションの計算ワーカーも停止・joinし、古いUUIDの通知を新しい接続へ送らない。
-DDS参加者はデータポートと共有し、その通信は切断しない。
+- `service.endpoint`：`/`で始まるROS Action名
+- `service.action_pair`：同じ要求・通知で共有する識別子
+- `service.timeout_ms`：クライアントの探索・サービス応答待ち上限（既定5000、1～60000）。Action実行時間の締切ではない
 
-実装例は`examples/ServiceTransport/ROS2Action/ROS2FibonacciActionServerTransport.cpp`、
-RTC実装例は同ディレクトリの`FibonacciActionServer.h`を参照する。
+接続時にアダプターを生成し、activateで受信を開始する。同じ型・ペア・Action名の重複接続を拒否する。
+クライアント切断時は新規要求を止め、実行中UUIDのキャンセルを要求し、受信・通知ワーカーの終了を待つ。
+サーバー切断時はRTC処理を停止し、保留中結果要求へABORTED=6と既定値を返信して自分の端点だけを解放する。
+相手停止・ネットワーク切断時の応答喪失は補償しない。データポートと共有するDDS参加者は維持する。
+
+RTCサーバー実装は処理を非同期ワーカーへ委譲し、終端resultを最後の通知とする。
+RTC実装のcancelは処理を停止し通知ワーカーをjoinしてから戻る。これにより停止・再接続後の古い通知の混入を防ぐ。
+通知実装や要求操作内から同じポートを停止・切断してはならない。終了しないRTC呼び出しがある場合は切断も待ち続ける。
+UUIDなしの契約では、同一ペアで複数ゴールを同時実行しない。
+
+例は`examples/ServiceTransport/ROS2Action`のFibonacci・RotateAbsoluteのクライアント／サーバーを参照する。

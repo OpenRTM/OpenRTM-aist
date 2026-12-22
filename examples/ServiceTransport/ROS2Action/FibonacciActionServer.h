@@ -21,12 +21,12 @@
  * @brief Sample RTC service executing Fibonacci asynchronously.
  * @endif
  */
-class FibonacciActionServer : public POA_ROS2ActionInterop::FibonacciServerCommands
+class FibonacciActionServer : public POA_ROS2ActionInterop::FibonacciCommands
 {
   std::mutex mutex;
   std::thread worker;
   std::atomic<bool> canceled{false};
-  std::string active;
+  bool active{false};
 public:
   RTC::CorbaConsumer<ROS2ActionInterop::FibonacciNotifications> notifications;
   std::atomic<unsigned> accepted{0},completed{0},errors{0};
@@ -40,32 +40,32 @@ public:
   ~FibonacciActionServer() override {stop();}
   /*!
    * @if jp
-   * @brief 有効なゴールを受理してワーカーで計算を開始する
+   * @brief 有効な入力をワーカーで処理する。ROS受理判断とUUID管理は行わない
    * @else
-   * @brief Accept a valid goal and start computation on a worker.
+   * @brief Process valid input on a worker without ROS admission or UUID management.
    * @endif
    */
-  CORBA::Boolean accept(const char* id,CORBA::Long order) override
+  CORBA::Boolean send_goal(CORBA::Long order) override
   {
     if(order<1 || order>46 || order==7) {return false;}
     std::lock_guard<std::mutex> guard(mutex);
     if(worker.joinable()) {worker.join();}
     ROS2ActionInterop::FibonacciNotifications_var target=ROS2ActionInterop::FibonacciNotifications::_narrow(notifications.getObject());
     if(CORBA::is_nil(target)) {return false;}
-    active=id;canceled=false;++accepted;
-    worker=std::thread([this,id=std::string(id),order,target]() {
+    active=true;canceled=false;++accepted;
+    worker=std::thread([this,order,target]() {
       try
       {
         ROS2ActionInterop::IntSequence values;values.length(2);values[0]=0;values[1]=1;
         for(CORBA::Long i=1;i<order;++i)
         {
-          if(canceled) {target->result(id.c_str(),5,values);++completed;return;}
+          if(canceled) {target->result(5,values);++completed;return;}
           auto length=values.length();values.length(length+1);values[length]=values[length-1]+values[length-2];
-          target->feedback(id.c_str(),values);
+          target->feedback(values);
           std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
-        // Order 6 demonstrates application abort; order 7 demonstrates rejection.
-        target->result(id.c_str(),order==6?6:4,values);++completed;
+        // Order 6 demonstrates application abort.
+        target->result(order==6?6:4,values);++completed;
       }
       catch(const CORBA::BAD_INV_ORDER&) {} // Expected if the connector was removed.
       catch(const CORBA::OBJECT_NOT_EXIST&) {} // The generated notification servant was destroyed.
@@ -75,13 +75,13 @@ public:
   }
   /*!
    * @if jp
-   * @brief 一致するゴールの計算停止を要求する
+   * @brief 現在の計算を停止し通知ワーカーの終了を待つ
    * @else
-   * @brief Request computation cancellation for a matching goal.
+   * @brief Stop the current computation and drain its notification worker.
    * @endif
    */
-  CORBA::Boolean cancel(const char* id) override
-  {std::lock_guard<std::mutex> guard(mutex);if(active!=id) {return false;}canceled=true;return true;}
+  CORBA::Boolean cancel() override
+  {std::lock_guard<std::mutex> guard(mutex);if(!active) {return false;}canceled=true;if(worker.joinable()) {worker.join();}active=false;return true;}
   /*!
    * @if jp
    * @brief ワーカーを停止して終了を待つ
@@ -90,6 +90,6 @@ public:
    * @endif
    */
   void stop()
-  {std::lock_guard<std::mutex> guard(mutex);canceled=true;if(worker.joinable()) {worker.join();}active.clear();}
+  {std::lock_guard<std::mutex> guard(mutex);canceled=true;if(worker.joinable()) {worker.join();}active=false;}
 };
 #endif
