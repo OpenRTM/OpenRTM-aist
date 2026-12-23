@@ -19,7 +19,7 @@ set BOOST_PATH=C:\Boost
 set Boost_DIR=C:\Boost\lib\cmake\Boost-1.87.0
   
 @rem OpenRTM-aistのインストール先指定
-set INSTALL_PREFIX=C:\localRTM
+set INSTALL_PREFIX=C:\localRTM_PR1261
 if exist %INSTALL_PREFIX% rmdir /s/q %INSTALL_PREFIX%
 
 @rem FluentBitのインストール先
@@ -110,6 +110,7 @@ set CMAKE_OPT=-DRTM_VC_VER=%VC_VERSION% ^
  -DHTTP_ENABLE=ON ^
  -DFLUENTBIT_ENABLE=ON ^
  -DFLUENTBIT_ROOT=%FLB_ROOT% ^
+ -DSNMPMANAGER_ENABLE=ON ^
  -G %CMAKE_GENERATOR% ^
  -A x64 ..
 
