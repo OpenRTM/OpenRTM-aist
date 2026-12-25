@@ -13,7 +13,9 @@ RUN apt-get update\
  automake\
  libtool\
  ros-lyrical-rmw-fastrtps-cpp\
- ros-lyrical-fastdds
+ ros-lyrical-fastdds\
+ libsqlite3-dev\
+ libsnmp-dev
 
 WORKDIR /root
 RUN git clone https://github.com/sitRyo/Distributed-Streaming-data-Sharing-Manager
@@ -37,6 +39,7 @@ RUN cmake\
  -DFLUENTBIT_ADD_INCLUDE=ON\
  -DFASTDDS_ENABLE=ON\
  -DROS2_ENABLE=ON\
+ -DSNMPMANAGER_ENABLE=ON\
  -DDOCUMENTS_ENABLE=ON\
  -DBUILD_RTM_LINUX_PKGS=ON\
  -DCMAKE_BUILD_TYPE=Release\
