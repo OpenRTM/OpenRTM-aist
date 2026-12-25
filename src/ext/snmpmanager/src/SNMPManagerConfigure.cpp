@@ -1279,7 +1279,10 @@ namespace snmpmgr
               if (!inst.empty())
                 {
                   entry.instance = inst;
-                  for (size_t i = 0; i < names.size(); ++i) { entry.ports[names[i]] = RTC::PortService::_duplicate(ports[i]); }
+                  for (CORBA::ULong i = 0; i < ports->length(); ++i)
+                    {
+                      entry.ports[names[i]] = RTC::PortService::_duplicate(ports[i]);
+                    }
                   done = true;
                 }
             }
@@ -1473,7 +1476,7 @@ namespace snmpmgr
                     if (!fresh && rtcops::connector_exists(src.first, dst.first, cname)) { break; }
                     rtcops::connect(cname, c.value("properties", json::object()), src.first, dst.first);
                   }
-                catch (CORBA::SystemException& ex)
+                catch (const CORBA::SystemException&)
                   {
                     if (attempt || !prop_b("snmp.port_cache.enabled", true)) { throw; }
                     // キャッシュした参照が古い (RTC が作り直された): 取り直してもう一度
